@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Op Design 1.0. One self-contained file: no server, no outside libraries. Your designs stay in this browser. -->
+<!-- Op Design 1.1. One self-contained file: no server, no outside libraries. Your designs stay in this browser. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -182,6 +182,19 @@ button.row:active, .row .tap:active { background: var(--field); }
 .ctx b { font-weight: 600; color: var(--ink); }
 .ctx + .ctx { margin-top: 6px; }
 .ctx.now { border-left-color: var(--ink3); } .ctx.then { border-left-color: var(--green); } .ctx.prob { border-left-color: var(--yellow); background: var(--yellow-soft); color: var(--ink); }
+/* a read-only list from an earlier step: every item is there; a long one scrolls inside the box or opens out */
+.ctxl { margin-top: 10px; border-left: 3px solid var(--line2); background: var(--surface); font-size: 14.5px; color: var(--ink2); position: relative; }
+.ctxl.now { border-left-color: var(--ink3); } .ctxl.then { border-left-color: var(--green); }
+.ctxl + .ctxl { margin-top: 6px; }
+.ctxl .hdr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 8px 12px 0; }
+.ctxl .hdr b { font-weight: 600; color: var(--ink); }
+.ctxl .hdr .n { color: var(--ink3); font-size: 13px; }
+.ctxl .hdr button { margin-left: auto; border: 0; background: none; color: var(--link); font-size: 14px; padding: 3px 0; text-decoration: underline; white-space: nowrap; }
+.ctxl ul { padding: 3px 12px 9px; max-height: 9.4em; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.ctxl.open ul { max-height: none; overflow: visible; }
+.ctxl li { position: relative; padding: 2px 0 2px 14px; overflow-wrap: anywhere; }
+.ctxl li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 5px; height: 5px; background: var(--line2); }
+.ctxl.more::after { content: ""; position: absolute; left: 0; right: 12px; bottom: 0; height: 22px; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
 .says { margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; font-size: 16.5px; line-height: 1.4; }
 .says.none { color: var(--ink3); font-size: 14.5px; }
 
@@ -250,7 +263,7 @@ button.row:active, .row .tap:active { background: var(--field); }
 .cell.last[data-s="done"]::after { border-left-color: var(--blue); }
 .chip { position: relative; z-index: 2; flex: none; width: 104px; min-height: 72px; background: var(--surface); border: 1px solid var(--line2); border-radius: 4px; padding: 5px 6px 6px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
 .chip .hd { display: flex; align-items: flex-end; gap: 4px; }
-.chip .nm { font: 500 14px/1.12 var(--fig); letter-spacing: .015em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.chip .nm { font: 500 14px/1.12 var(--fig); letter-spacing: .015em; overflow-wrap: anywhere; }
 .chip .ct { font: 500 12.5px/1 var(--fig); color: var(--ink3); letter-spacing: .03em; margin-left: auto; padding-bottom: 1px; white-space: nowrap; }
 .chip[data-s="next"] { border: 2px solid var(--ink); padding: 4px 5px 5px; }
 .chip[data-s="done"] { border-color: var(--green); }
@@ -295,8 +308,38 @@ button.row:active, .row .tap:active { background: var(--field); }
 .viewer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: var(--paper); display: flex; flex-direction: column; }
 .viewer .top { position: static; }
 .viewer .scroll { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; background: var(--paper); padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
-.viewer .scroll svg { margin: 0 auto; box-shadow: 0 0 0 1px var(--line2); }
+.viewer .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px; width: max-content; min-width: 100%; }
+.sheetwrap { position: relative; flex: none; background: #fff; box-shadow: 0 0 0 1px var(--line2); }
+.sheetwrap .paper svg { width: 100%; height: 100%; }
 .viewer .top h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer .tword { flex: none; height: 34px; padding: 0 13px; margin-right: 4px; border-radius: 17px; border: 1.5px solid var(--bar-ink2); background: none; color: var(--bar-ink); font: 700 15.5px/1 var(--fig); letter-spacing: .03em; }
+.viewer .tword[aria-pressed="true"] { background: var(--bar-ink); color: var(--bar); border-color: var(--bar-ink); }
+/* adjusting the page: the sheet, the type size, and handles on the edges of its boxes */
+.adjbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); background: var(--surface); border-bottom: 1px solid var(--line2); }
+.adjgrp { display: flex; align-items: center; gap: 8px; }
+.adjgrp .lab { font: 700 14.5px/1 var(--fig); letter-spacing: .03em; color: var(--ink3); }
+.adjbar .seg button { min-height: 36px; padding: 2px 11px; font-size: 14px; white-space: nowrap; }
+.stepper { display: flex; align-items: stretch; border: 1px solid var(--field-b); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.stepper button { width: 40px; height: 36px; border: 0; background: none; display: grid; place-items: center; color: var(--ink); }
+.stepper button svg { width: 18px; height: 18px; }
+.stepper button:disabled { opacity: .35; }
+.stepper .val { min-width: 54px; display: grid; place-items: center; font: 700 16px/1 var(--fig); font-variant-numeric: tabular-nums; border-left: 1px solid var(--field-b); border-right: 1px solid var(--field-b); }
+.adjnote { flex: 1 1 230px; min-width: 0; font-size: 13.5px; color: var(--ink2); }
+.handles { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.hnd { position: absolute; pointer-events: auto; border: 0; background: none; padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
+.hnd.x { width: 24px; margin-left: -12px; cursor: ew-resize; }
+.hnd.y { height: 24px; margin-top: -12px; cursor: ns-resize; }
+.hnd::before { content: ""; position: absolute; background: #0A6CFF; opacity: .5; }
+.hnd.x::before { left: 11px; top: 0; bottom: 0; width: 2px; }
+.hnd.y::before { top: 11px; left: 0; right: 0; height: 2px; }
+.hnd i { position: absolute; background: #0A6CFF; border: 2px solid #fff; border-radius: 7px; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.hnd.x i { left: 5px; top: calc(50% - 15px); width: 14px; height: 30px; }
+.hnd.y i { top: 5px; left: calc(50% - 15px); height: 14px; width: 30px; }
+.hnd:hover::before, .hnd.on::before, .hnd:focus-visible::before { opacity: 1; }
+.hnd:focus-visible { outline: none; }
+.hnd:focus-visible i { box-shadow: 0 0 0 3px rgba(10, 108, 255, .45), 0 1px 4px rgba(0, 0, 0, .4); }
+.fitnote { margin-top: 8px; }
+.inlink { border: 0; background: none; color: var(--link); text-decoration: underline; padding: 2px 0; font-size: inherit; }
 .viewer .tools { position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 6px; }
 .viewer .tools button { width: 42px; height: 42px; border-radius: 8px; border: 1px solid var(--line2); background: var(--surface); display: grid; place-items: center; color: var(--ink2); }
 .viewer .tools button svg { width: 20px; height: 20px; }
@@ -353,6 +396,30 @@ button.row:active, .row .tap:active { background: var(--field); }
 .foot-note { margin-top: 26px; font-size: 13.5px; color: var(--ink3); }
 .foot-note button { border: 0; background: none; color: var(--link); padding: 4px 0; font-size: 13.5px; text-decoration: underline; }
 .kinds .opt .t { font-weight: 600; }
+.listtools { margin-top: 10px; }
+.listtools .btn svg { width: 16px; height: 16px; }
+.dl { margin-top: 10px; }
+.dline { display: flex; align-items: stretch; }
+.grip { flex: none; width: 34px; border: 0; background: none; color: var(--ink3); opacity: .65; display: grid; place-items: center; cursor: grab; touch-action: none; padding: 0; }
+.grip svg { width: 18px; height: 18px; }
+.grip:hover, .grip:focus-visible { color: var(--ink); opacity: 1; }
+.drow .tap { padding-left: 2px; }
+.drow .more { flex: none; width: 48px; padding: 0; justify-content: center; align-items: center; color: var(--ink3); }
+.drow .more span { display: block; width: 22px; height: 22px; }
+.drow.dragging { opacity: .4; }
+.dropmark { height: 0; border-top: 3px solid var(--blue) !important; margin: -2px 0 -1px; position: relative; z-index: 2; pointer-events: none; }
+.dl.over { box-shadow: 0 0 0 2px var(--blue); }
+html.sorting, html.sorting * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.ghead { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
+.sec h4.ghead.plain { margin: 20px 0 0; padding-left: 2px; }
+.gfold { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; text-align: left; padding: 6px 2px; min-height: 40px; font: 700 17.5px/1.2 var(--fig); letter-spacing: .02em; color: var(--ink); }
+.gfold svg { flex: none; width: 16px; height: 16px; color: var(--ink3); }
+.gfold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.gfold .gname { min-width: 0; overflow-wrap: anywhere; }
+.gfold .count { font: 500 14.5px/1 var(--fig); color: var(--ink3); }
+.gmore { flex: none; width: 44px; height: 40px; border: 0; background: none; color: var(--ink3); display: grid; place-items: center; }
+.gmore svg { width: 22px; height: 22px; }
+.ghead + .dl { margin-top: 2px; }
 .prose h3 { font: 700 21px/1.15 var(--fig); letter-spacing: .015em; margin: 24px 0 6px; padding-top: 8px; border-top: 2px solid var(--ink); }
 .prose p { margin: 8px 0; max-width: 36em; color: var(--ink2); }
 .prose dt { font-weight: 600; margin-top: 10px; }
@@ -366,7 +433,17 @@ button.row:active, .row .tap:active { background: var(--field); }
   .chip { width: 124px; }
 }
 @media (prefers-reduced-motion: reduce) { .sheet, .menu { animation: none; } }
-@media print { .top, .tabbar, .toast, .rail { display: none; } }
+#printbox { display: none; }
+@media print {
+  .top, .tabbar, .toast, .rail { display: none; }
+  /* printing the approach on a page: only the sheets, each filling one sheet of paper */
+  html.printing, html.printing body { background: #fff !important; overflow: visible !important; height: auto !important; }
+  html.printing body::before { display: none; }
+  html.printing body > *:not(#printbox) { display: none !important; }
+  html.printing #printbox { display: block; }
+  html.printing #printbox svg { display: block; width: 100%; height: auto; break-after: page; page-break-after: always; break-inside: avoid; }
+  html.printing #printbox svg:last-child { break-after: auto; page-break-after: auto; }
+}
 
 </style>
 </head>
@@ -382,7 +459,7 @@ button.row:active, .row .tap:active { background: var(--field); }
 'use strict';
 
 const OD = {};
-OD.VERSION = '1.0';
+OD.VERSION = '1.1';
 OD.APP = 'op-design';
 
 /* ------------------------------------------------------------------ */
@@ -549,12 +626,16 @@ const T = {
   e: function (vals) { return { t: 'e', vals: vals }; },    // one of these; the first is the default
   ids: function (max) { return { t: 'ids', max: max }; },
   ck: function (keys) { return { t: 'ck', keys: keys }; },  // a set of ticks
+  f: function (lo, hi) { return { t: 'f', lo: lo, hi: hi }; },   // a size set by hand, between these limits; 0 means "work it out"
   o: function (shape) { return { t: 'o', shape: shape }; },
   l: function (shape, max) { return { t: 'l', shape: shape, max: max }; }
 };
 const PROBS = ['', 'vl', 'pr', 'im', 'hu'], CONSQ = ['', 'ex', 'mj', 'mo', 'mi'];
 const SHAPE = {
   title: T.s(120), about: T.m(600), kind: T.e(['full', 'quick']), topic: T.s(28),
+  // version 1.1: the group it is filed under on the list of designs, and a person's own settings for the approach on a page (see draw.js)
+  group: T.s(40),
+  page: T.o({ size: T.e(['letter', 'tabloid', 'slide']), scale: T.f(0.4, 2.5), cw: T.f(0.05, 0.6), ew: T.f(0.05, 0.6), ow: T.f(0.05, 0.5), gw: T.f(0.03, 0.4), foot: T.f(0.04, 0.9), qw: T.f(0.08, 0.7) }),
   dir: T.o({ who: T.s(200), why: T.m(1200), end: T.m(1200), means: T.m(1200),
     tasks: T.l({ text: T.s(300), src: T.s(120) }, 60),
     musts: T.l({ text: T.s(300), src: T.s(120) }, 40),
@@ -597,6 +678,7 @@ function cleanVal(v, sp, seen) {
     case 'ts': return okStamp(v) ? v : '';
     case 'id': return okId(v) ? v : '';
     case 'n': v = Number(v); return v > 0 && Math.floor(v) === v && v < 100000 ? v : 0;
+    case 'f': v = Number(v); return v > 0 && isFinite(v) ? Math.round(Math.max(sp.lo, Math.min(sp.hi, v)) * 10000) / 10000 : 0;
     case 'e': return sp.vals.indexOf(v) >= 0 ? v : sp.vals[0];
     case 'ids': {
       const out = [];
@@ -1371,275 +1453,922 @@ function fit(text, width, size, bold, M) {
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
 /* ------------------------------------------------------------------ */
-/* A sheet to draw on                                                  */
+/* Paragraphs                                                          */
+/* A paragraph is a few runs of words, each run with its own size and  */
+/* weight. Its words are measured once and can then be broken into     */
+/* lines for a column of any width. M has to grow in step with the     */
+/* type size, as letter widths do.                                     */
 /* ------------------------------------------------------------------ */
-function Sheet(w, h) { this.w = w; this.h = h; this.items = []; this.hits = []; }
-Sheet.prototype.rect = function (x, y, w, h, o) { this.items.push(Object.assign({ t: 'rect', x: x, y: y, w: w, h: h }, o)); };
-Sheet.prototype.path = function (d, o) { this.items.push(Object.assign({ t: 'path', d: d }, o)); };
-Sheet.prototype.line = function (x0, y0, x1, y1, o) { this.path([['M', x0, y0], ['L', x1, y1]], o); };
-Sheet.prototype.ellipse = function (cx, cy, rx, ry, o) { this.items.push(Object.assign({ t: 'ellipse', cx: cx, cy: cy, rx: rx, ry: ry }, o)); };
-Sheet.prototype.text = function (s, x, y, o) {
-  if (s == null || s === '') return;
-  this.items.push(Object.assign({ t: 'text', s: String(s), x: x, y: y, size: 8, fill: 'ink' }, o));
-};
-Sheet.prototype.hit = function (id, x, y, w, h) { this.hits.push({ id: id, x: x, y: y, w: w, h: h }); };
-
-/* The two marks of the planning template. A triangle is a decisive point: cx is its middle and by its base.
-   Filled green is reached, yellow with a heavy outline is next, hollow is later, hollow and dashed is next but waiting. */
-function tri(S, cx, by, w, n, state) {
-  const k = w / 30, done = state === 'done', hollow = state === 'later' || state === 'held' || state === 'loose';
-  S.path([['M', cx, by - 24 * k], ['L', cx + 13.5 * k, by], ['L', cx - 13.5 * k, by], ['Z']], {
-    fill: done ? 'green' : hollow ? 'white' : 'yellow', stroke: done ? 'green' : hollow ? 'ink3' : 'ink',
-    lw: (state === 'next' ? 1.5 : 0.85) * clamp(k * 1.9, 0.5, 1), dash: state === 'held' ? [2 * clamp(k * 1.9, 0.5, 1), 1.5 * clamp(k * 1.9, 0.5, 1)] : null });
-  const txt = n == null ? '' : String(n);
-  if (txt) S.text(txt, cx, by - 4.1 * k, { size: (txt.length > 2 ? 8.6 : txt.length > 1 ? 10.6 : 12.5) * k, bold: true, anchor: 'middle', fill: done ? 'white' : hollow ? 'ink2' : 'ink' });
+function makeText(M) {
+  const widths = Object.create(null);
+  function ww(s, bold) {
+    const key = (bold ? 'b' : 'r') + s;
+    let v = widths[key];
+    if (v === undefined) { v = M(s.replace(/\u0001/g, ' '), 1, bold); widths[key] = v; }
+    return v;
+  }
+  const TX = {};
+  TX.width = function (s, size, bold) { return ww(String(s), !!bold) * size; };
+  /* runs: [{ t, sz, b, c }]. o: lh the height of a line, gap the space after, before the space above (not at the top of a column),
+     marL where the words start, align, lead a label that sits to the left of the first line, bullet, hit the id of a tap area. */
+  TX.para = function (runs, o) {
+    const p = Object.assign({ lh: 10, gap: 0, before: 0, marL: 0, align: 'l', lead: null, bullet: null, hit: '', keep: false }, o || {});
+    p.runs = runs.filter(function (r) { return r && OD.tidy(r.t); }).map(function (r) { return { t: OD.tidy(r.t), sz: r.sz, b: !!r.b, c: r.c || 'ink' }; });
+    p.toks = []; p.maxTok = 0; p.one = 0; p.sz = p.runs.length ? p.runs[0].sz : 8;
+    p.runs.forEach(function (r, ri) {
+      const sp = ww(' ', r.b) * r.sz;
+      r.t.split(' ').forEach(function (word) {
+        const w = ww(word, r.b) * r.sz;
+        p.one += (p.toks.length ? sp : 0) + w;
+        p.toks.push({ s: word, r: ri, w: w, sp: sp });
+        if (w > p.maxTok) p.maxTok = w;
+      });
+    });
+    p.cache = Object.create(null);
+    return p;
+  };
+  /* The lines of a paragraph in a column this wide. Each line is { segs: [{ s, r, x, w }], w }. No word is ever dropped:
+     one that is wider than the column is cut across lines. */
+  TX.lay = function (p, width) {
+    const key = Math.max(8, Math.floor((width - p.marL) * 4));
+    let lines = p.cache[key];
+    if (lines) return lines;
+    const room = key / 4;
+    lines = [];
+    let cur = [], cw = 0;
+    const flush = function () { lines.push({ segs: cur, w: cw }); cur = []; cw = 0; };
+    p.toks.forEach(function (tk) {
+      const run = p.runs[tk.r];
+      let s = tk.s, w = tk.w;
+      for (;;) {
+        const add = cur.length ? tk.sp + w : w;
+        if (cw + add <= room + 1e-7) { cur.push({ s: s, r: tk.r, x: cw + (cur.length ? tk.sp : 0), w: w }); cw += add; return; }
+        if (cur.length) { flush(); continue; }
+        let n = Math.max(1, Math.min(s.length - 1, Math.floor(s.length * room / w)));
+        while (n < s.length - 1 && ww(s.slice(0, n + 1), run.b) * run.sz <= room) n++;
+        while (n > 1 && ww(s.slice(0, n), run.b) * run.sz > room) n--;
+        const c = s.charCodeAt(n - 1);
+        if (c >= 0xD800 && c <= 0xDBFF) n = n > 1 ? n - 1 : Math.min(s.length, n + 1);      // never between the two halves of one character
+        const part = s.slice(0, n), pw = ww(part, run.b) * run.sz;
+        cur.push({ s: part, r: tk.r, x: 0, w: pw }); cw = pw; flush();
+        s = s.slice(n);
+        if (!s) return;
+        w = ww(s, run.b) * run.sz;
+      }
+    });
+    if (cur.length) flush();
+    p.cache[key] = lines;
+    return lines;
+  };
+  TX.count = function (p, width) { return TX.lay(p, width).length; };
+  return TX;
 }
-// A star is a decision: cx, cy is its middle. Yellow while it is open, green once it is made.
-function star(S, cx, cy, w, n, made) {
-  const k = w / 30, d = [];
+/* How many of a run of blocks go into columns of this height, filling each column before starting the next.
+   hs: the height of each block, gaps: the space after each. */
+function flow(hs, gaps, cols, H) {
+  let col = 0, y = 0, n = 0;
+  for (; n < hs.length; n++) {
+    if (y > 0 && y + hs[n] > H + 0.01) { col++; y = 0; }
+    if (col >= cols || hs[n] > H + 0.01) break;
+    y += hs[n] + gaps[n];
+  }
+  return n;
+}
+/* The least column height that takes them all. */
+function balance(hs, gaps, cols) {
+  if (!hs.length) return 0;
+  let lo = 0, hi = 0;
+  hs.forEach(function (v, i) { hi += v + gaps[i]; lo = Math.max(lo, v); });
+  if (flow(hs, gaps, cols, lo) === hs.length) return lo;
+  for (let i = 0; i < 24 && hi - lo > 0.2; i++) { const mid = (lo + hi) / 2; if (flow(hs, gaps, cols, mid) === hs.length) hi = mid; else lo = mid; }
+  return hi;
+}
+
+/* ------------------------------------------------------------------ */
+/* A sheet to draw on                                                  */
+/* It keeps two records of the same picture. `items` are plain marks   */
+/* (rectangles, paths, lines of text), which the screen and the PDF    */
+/* paint. `shapes` are the same things as whole objects (a box with    */
+/* its paragraphs, an arrow with its words), which PowerPoint gets, so */
+/* that each one can be moved, resized and retyped there.              */
+/* Drawing happens in the layout's own units; push() says where those  */
+/* sit on the sheet and how large they are.                            */
+/* ------------------------------------------------------------------ */
+function Sheet(w, h, M, TX) { this.w = w; this.h = h; this.items = []; this.hits = []; this.shapes = []; this.M = M; this.TX = TX; this.k = 1; this.ox = 0; this.oy = 0; this.saved = []; }
+const SP = Sheet.prototype;
+SP.push = function (x, y, k) { this.saved.push([this.ox, this.oy, this.k]); this.ox += x * this.k; this.oy += y * this.k; this.k *= k; };
+SP.pop = function () { const s = this.saved.pop(); this.ox = s[0]; this.oy = s[1]; this.k = s[2]; };
+SP.X = function (x) { return this.ox + x * this.k; };
+SP.Y = function (y) { return this.oy + y * this.k; };
+function paintOf(S, o) {
+  const out = {};
+  if (o.fill) out.fill = o.fill;
+  if (o.stroke) {
+    out.stroke = o.stroke; out.lw = Math.max(0.3, (o.lw || 1) * S.k);
+    if (o.dash) out.dash = o.dash.map(function (v) { return Math.max(0.6, v * S.k); });
+  }
+  return out;
+}
+SP.rect = function (x, y, w, h, o) {
+  o = o || {};
+  const it = Object.assign({ t: 'rect', x: this.X(x), y: this.Y(y), w: Math.max(0, w * this.k), h: Math.max(0, h * this.k) }, paintOf(this, o));
+  if (o.r) it.r = o.r * this.k;
+  this.items.push(it);
+};
+SP.path = function (d, o) {
+  const S = this;
+  S.items.push(Object.assign({ t: 'path', d: d.map(function (c) { const out = [c[0]]; for (let i = 1; i < c.length; i += 2) out.push(S.X(c[i]), S.Y(c[i + 1])); return out; }) }, paintOf(S, o || {})));
+};
+SP.ellipse = function (cx, cy, rx, ry, o) {
+  this.items.push(Object.assign({ t: 'ellipse', cx: this.X(cx), cy: this.Y(cy), rx: Math.max(0.1, rx * this.k), ry: Math.max(0.1, ry * this.k) }, paintOf(this, o || {})));
+};
+SP.text = function (s, x, y, o) {
+  if (s == null || s === '') return;
+  o = o || {};
+  this.items.push({ t: 'text', s: String(s).replace(/\u0001/g, ' '), x: this.X(x), y: this.Y(y), size: (o.size || 8) * this.k, fill: o.fill || 'ink', bold: !!o.bold, anchor: o.anchor || 'start' });
+};
+SP.hit = function (id, x, y, w, h) { this.hits.push({ id: id, x: this.X(x), y: this.Y(y), w: w * this.k, h: h * this.k }); };
+
+/* The two marks of the planning template, as plain marks. A triangle is a decisive point: cx is its middle and by its base.
+   Filled green is reached, yellow with a heavy outline is next, hollow is later, hollow and dashed is next but waiting. */
+function triLook(state, k) {
+  const done = state === 'done', hollow = state === 'later' || state === 'held' || state === 'loose', f = clamp(k * 1.9, 0.5, 1);
+  return { fill: done ? 'green' : hollow ? 'white' : 'yellow', stroke: done ? 'green' : hollow ? 'ink3' : 'ink', lw: (state === 'next' ? 1.5 : 0.85) * f, dash: state === 'held' ? [2 * f, 1.5 * f] : null,
+    ink: done ? 'white' : hollow ? 'ink2' : 'ink' };
+}
+function triMark(S, cx, by, w, state) {
+  const k = w / 30;
+  S.path([['M', cx, by - 24 * k], ['L', cx + 13.5 * k, by], ['L', cx - 13.5 * k, by], ['Z']], triLook(state, k));
+}
+function starPath(cx, cy, k) {
+  const d = [];
   for (let i = 0; i < 10; i++) {
     const r = (i % 2 ? 6.6 : 14.2) * k, a = -Math.PI / 2 + i * Math.PI / 5;
     d.push([i ? 'L' : 'M', cx + r * Math.cos(a), cy + r * Math.sin(a)]);
   }
   d.push(['Z']);
-  S.path(d, { fill: made ? 'green' : 'yellow', stroke: made ? 'green' : 'ink', lw: 0.85 * clamp(k * 1.9, 0.5, 1) });
-  const txt = n == null ? '' : String(n);
-  if (txt) S.text(txt, cx, cy + 3.5 * k, { size: (txt.length > 1 ? 8.2 : 10) * k, bold: true, anchor: 'middle', fill: made ? 'white' : 'ink' });
+  return d;
 }
-// A column of short points, as many as fit, and a count of the rest.
-function bullets(S, items, x, y0, w, y1, M, none) {
-  // larger type when every point fits at that size
-  const big = items.reduce(function (n, t) { return n + wrap(t, w - 8, 8.2, false, M, 5).length * 10 + 3; }, 4) <= y1 - y0 - 4;
-  const size = big ? 8.2 : 7.4, lh = big ? 10 : 9.1;
-  let y = y0 + 4, shown = 0;
-  if (!items.length) { S.text(none, x, y0 + 12, { size: size, fill: 'ink3' }); return; }
-  for (let i = 0; i < items.length; i++) {
-    const lines = wrap(items[i], w - 8, size, false, M, big ? 5 : 4), need = lines.length * lh + (big ? 3 : 2.6);
-    if (y + need > y1 - (i < items.length - 1 ? lh : 0) - 2) break;      // leave room to say how many are left
-    S.rect(x, y + (big ? 3.7 : 3.3), 2.2, 2.2, { fill: 'ink3' });
-    lines.forEach(function (ln, j) { S.text(ln, x + 7, y + (big ? 7.9 : 7.2) + j * lh, { size: size }); });
-    y += need; shown++;
-  }
-  if (shown < items.length) S.text('+' + (items.length - shown) + ' more', x + 7, Math.min(y + 7.2, y1 - 4), { size: 7, fill: 'ink3' });
-}
-function headBox(S, label, x, y, w, h, fill, ink, stroke) {
-  S.rect(x, y, w, h, { fill: fill, stroke: stroke || fill, lw: 0.8 });
-  S.text(label, x + w / 2, y + h / 2 + 3, { size: 8.4, bold: true, anchor: 'middle', fill: ink });
-}
+function starLook(made, k) { return { fill: made ? 'green' : 'yellow', stroke: made ? 'green' : 'ink', lw: 0.85 * clamp(k * 1.9, 0.5, 1), ink: made ? 'white' : 'ink' }; }
+function starMark(S, cx, cy, w, made) { S.path(starPath(cx, cy, w / 30), starLook(made, w / 30)); }
 
+/* The same marks as whole objects, with their number inside. */
+SP.tri = function (cx, by, w, n, state, name) {
+  const k = w / 30, look = triLook(state, k), txt = n == null ? '' : String(n), size = (txt.length > 2 ? 8.6 : txt.length > 1 ? 10.6 : 12.5) * k;
+  triMark(this, cx, by, w, state);
+  if (txt) this.text(txt, cx, by - 4.1 * k, { size: size, bold: true, anchor: 'middle', fill: look.ink });
+  this.shapes.push(Object.assign({ k: 'tri', name: name || 'Decisive point', x: this.X(cx - 13.5 * k), y: this.Y(by - 24 * k), w: 27 * k * this.k, h: 24 * k * this.k, text: txt, sz: size * this.k, tc: look.ink }, paintOf(this, look)));
+};
+// A star is a decision: cx, cy is its middle. Yellow while it is open, green once it is made.
+SP.star = function (cx, cy, w, n, made, name) {
+  const k = w / 30, look = starLook(made, k), txt = n == null ? '' : String(n), size = (txt.length > 1 ? 8.2 : 10) * k, R = 14.2 * k;
+  starMark(this, cx, cy, w, made);
+  if (txt) this.text(txt, cx, cy + 3.5 * k, { size: size, bold: true, anchor: 'middle', fill: look.ink });
+  this.shapes.push(Object.assign({ k: 'star', name: name || 'Decision', x: this.X(cx - 0.951 * R), y: this.Y(cy - R), w: 1.902 * R * this.k, h: 1.809 * R * this.k, text: txt, sz: size * this.k, tc: look.ink }, paintOf(this, look)));
+};
+SP.rule = function (x0, y0, x1, y1, o) {
+  this.path([['M', x0, y0], ['L', x1, y1]], o);
+  this.shapes.push(Object.assign({ k: 'line', name: o.name || 'Line', x1: this.X(x0), y1: this.Y(y0), x2: this.X(x1), y2: this.Y(y1) }, paintOf(this, o)));
+};
+SP.dot = function (cx, cy, r, o) {
+  this.ellipse(cx, cy, r, r, o);
+  this.shapes.push(Object.assign({ k: 'ellipse', name: o.name || 'Dot', x: this.X(cx - r), y: this.Y(cy - r), w: 2 * r * this.k, h: 2 * r * this.k, paras: [] }, paintOf(this, o)));
+};
+// A rectangle with no words in it.
+SP.plain = function (x, y, w, h, o) {
+  this.rect(x, y, w, h, o);
+  this.shapes.push(Object.assign({ k: 'rect', name: o.name || 'Box', x: this.X(x), y: this.Y(y), w: w * this.k, h: h * this.k, r: (o.r || 0) * this.k, paras: [] }, paintOf(this, o)));
+};
+// One line of words. x, y is where its baseline starts, ends or is centred.
+SP.label = function (s, x, y, o) {
+  if (s == null || s === '') return;
+  o = o || {};
+  const size = o.size || 8, w = this.TX.width(s, size, o.bold), x0 = o.anchor === 'end' ? x - w : o.anchor === 'middle' ? x - w / 2 : x;
+  this.text(s, x, y, o);
+  this.shapes.push({ k: 'text', name: o.name || String(s).slice(0, 40), x: this.X(x0), y: this.Y(y - size * 0.905), w: w * this.k, h: size * 1.15 * this.k, ins: [0, 0, 0, 0], anchor: 't', wrap: false, cols: 1, colGap: 0,
+    paras: [{ runs: [{ t: String(s), sz: size * this.k, b: !!o.bold, c: o.fill || 'ink' }], lh: 0, gap: 0, before: 0, marL: 0, lead: null, bullet: null, align: o.anchor === 'end' ? 'r' : o.anchor === 'middle' ? 'c' : 'l' }] });
+};
+/* A box of words: a shape (a rectangle, an oval, a line's arrow, or nothing) with paragraphs in it. They are broken into lines here,
+   once, so the screen, the PDF and PowerPoint agree on where every line ends.
+   o: { x, y, w, h, shape, fill, stroke, lw, dash, r, head, flare, ins: [left, top, right, bottom], anchor: 't' | 'm' | 'b', cols, colGap, colH, paras, name, hit } */
+SP.tbox = function (o) {
+  const S = this, TX = S.TX, ins = o.ins || [0, 0, 0, 0], shape = o.shape || 'rect';
+  if (shape === 'rect') S.rect(o.x, o.y, o.w, o.h, o);
+  else if (shape === 'ellipse') S.ellipse(o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2, o);
+  else if (shape === 'arrow') {
+    const hx = o.x + o.w - o.head, y1 = o.y + o.h, fl = o.flare;
+    S.path([['M', o.x, o.y], ['L', hx, o.y], ['L', hx, o.y - fl], ['L', o.x + o.w, o.y + o.h / 2], ['L', hx, y1 + fl], ['L', hx, y1], ['L', o.x, y1], ['Z']], o);
+  }
+  const ix = o.x + ins[0], iy = o.y + ins[1], iw = Math.max(2, o.w - ins[0] - ins[2]), ih = o.h - ins[1] - ins[3];
+  const cols = Math.max(1, o.cols || 1), cgap = o.colGap || 0, cw = (iw - (cols - 1) * cgap) / cols, colH = o.colH || ih;
+  const placed = [];
+  let col = 0, cy = 0;
+  o.paras.forEach(function (p) {
+    const lines = TX.lay(p, cw), hh = lines.length * p.lh;
+    let before = cy > 0 ? p.before : 0;
+    if (cols > 1 && cy > 0 && col < cols - 1 && cy + before + hh > colH + 0.01) { col++; cy = 0; before = 0; }
+    placed.push({ p: p, lines: lines, col: col, y: cy + before, h: hh });
+    cy += before + hh + p.gap;
+  });
+  let shift = 0;
+  if (cols === 1 && placed.length && o.anchor && o.anchor !== 't') {
+    const last = placed[placed.length - 1], total = last.y + last.h;
+    shift = o.anchor === 'm' ? (ih - total) / 2 : ih - total;
+  }
+  placed.forEach(function (q) {
+    const p = q.p, x0 = ix + q.col * (cw + cgap), top = iy + shift + q.y, tw = cw - p.marL;
+    q.lines.forEach(function (ln, j) {
+      const base = top + j * p.lh + p.lh * 0.5 + p.sz * 0.35, off = p.align === 'c' ? (tw - ln.w) / 2 : p.align === 'r' ? tw - ln.w : 0;
+      // words of one run that sit side by side go out as one piece of text
+      for (let i = 0; i < ln.segs.length;) {
+        let e = i, s = ln.segs[i].s;
+        while (e + 1 < ln.segs.length && ln.segs[e + 1].r === ln.segs[i].r) { e++; s += ' ' + ln.segs[e].s; }
+        const run = p.runs[ln.segs[i].r], whole = i === 0 && e === ln.segs.length - 1, st = { size: run.sz, bold: run.b, fill: run.c };
+        if (whole && p.align === 'c') S.text(s, x0 + p.marL + tw / 2, base, Object.assign(st, { anchor: 'middle' }));
+        else if (whole && p.align === 'r') S.text(s, x0 + p.marL + tw, base, Object.assign(st, { anchor: 'end' }));
+        else S.text(s, x0 + p.marL + off + ln.segs[i].x, base, st);
+        i = e + 1;
+      }
+    });
+    const mid = top + p.lh * 0.5, base0 = mid + p.sz * 0.35;
+    if (p.lead) S.text(p.lead.t, x0 + (p.lead.x || 0), base0, { size: p.lead.sz, bold: p.lead.b, fill: p.lead.c, anchor: p.lead.anchor || 'start' });
+    if (p.bullet) {
+      if (p.bullet.kind === 'sq') S.rect(x0, mid - 1.1, 2.2, 2.2, { fill: 'ink3' });
+      else if (p.bullet.kind === 'tri') triMark(S, x0 + 5, base0 + 0.6, p.sz + 1.2, p.bullet.state);
+      else if (p.bullet.kind === 'star') starMark(S, x0 + 8, base0 - p.sz * 0.36, p.sz + 2.4, p.bullet.made);
+    }
+    if (p.hit) S.hit(p.hit, x0, top - 1, cw, q.h + 2);
+  });
+  if (o.hit) S.hit(o.hit, o.x, o.y, o.w, o.h);
+  const k = S.k, fl = shape === 'arrow' ? o.flare : 0;
+  // by how much the words run past the room they were given (nothing, when the layout has done its sums right; the tests look at this)
+  const over = placed.reduce(function (m, q) { return Math.max(m, q.y + q.h - (cols > 1 ? colH : ih)); }, 0);
+  S.shapes.push(Object.assign({ k: shape === 'none' ? 'text' : shape, name: o.name || '', over: Math.max(0, over) * k, x: S.X(o.x), y: S.Y(o.y - fl), w: o.w * k, h: (o.h + 2 * fl) * k, r: (o.r || 0) * k, head: (o.head || 0) * k, flare: fl * k,
+    ins: ins.map(function (v) { return v * k; }), anchor: o.anchor || 't', cols: cols, colGap: cgap * k, wrap: true,
+    paras: o.paras.map(function (p) {
+      return { runs: p.runs.map(function (r) { return { t: r.t, sz: r.sz * k, b: r.b, c: r.c }; }), lh: p.lh * k, gap: p.gap * k, before: p.before * k, align: p.align, marL: p.marL * k,
+        lead: p.lead ? { t: p.lead.t, sz: p.lead.sz * k, b: !!p.lead.b, c: p.lead.c || 'ink' } : null, bullet: p.bullet ? { kind: p.bullet.kind, state: p.bullet.state || '', made: !!p.bullet.made } : null };
+    }) }, shape === 'none' ? {} : paintOf(S, o)));
+  return placed;
+};
 /* ------------------------------------------------------------------ */
-/* The approach on a page: a landscape letter sheet, 792 by 612 points */
+/* The approach on a page                                              */
 /* The problem across the top. Where we are on the left, the end state */
 /* on the right. Between them the lines, with the decisive points      */
 /* above each one in order, the center of gravity and the objectives.  */
 /* The numbers are spelled out along the foot.                         */
+/*                                                                     */
+/* Nothing on it is ever cut short. The boxes are sized to what is in  */
+/* them: a column of long points is made wider or the band taller, and */
+/* if that is not enough the type is made a little smaller, down to a  */
+/* size that still prints. Past that, whole items move to a second     */
+/* sheet, and the box says how many.                                   */
+/*                                                                     */
+/* D.page holds a person's own settings; 0 always means "work it out": */
+/* size (letter, tabloid, slide), scale (type size), cw ew ow gw (the  */
+/* widths of where we are, the end state, the objectives and the       */
+/* center of gravity, as parts of the sheet's width), foot (the share  */
+/* of the height below the problem given to the lists), qw (the width  */
+/* of the decisions).                                                  */
 /* ------------------------------------------------------------------ */
+const SIZES = {
+  letter: { id: 'letter', name: 'Letter', w: 792, h: 612, m: 22, top: 1, css: '11in 8.5in', inches: '8.5 \u00D7 11 in' },
+  tabloid: { id: 'tabloid', name: '11 \u00D7 17', w: 1224, h: 792, m: 30, top: 1.3, css: '17in 11in', inches: '11 \u00D7 17 in' },
+  slide: { id: 'slide', name: 'Slide', w: 960, h: 540, m: 24, top: 1, css: '13.333in 7.5in', inches: '16:9 slide' }
+};
+OD.SIZES = SIZES;
+const FLOOR = 0.75, GAP = 5, MW = 13, MWMAX = 16.5, HL = 13, COLMIN = 19;
+const KEY = [['done', 'Reached'], ['next', 'Next on its line'], ['held', 'Next, waiting on another'], ['later', 'Later'], ['late', 'Late'], ['open', 'Decision to make'], ['made', 'Decided'], ['now', 'The phase it is in now']];
+function pageOf(D, over) {
+  const p = Object.assign({ size: 'letter', scale: 0, cw: 0, ew: 0, ow: 0, gw: 0, foot: 0, qw: 0 }, D.page || {}, over || {});
+  if (!SIZES[p.size]) p.size = 'letter';
+  ['scale', 'cw', 'ew', 'ow', 'gw', 'foot', 'qw'].forEach(function (key) { p[key] = p[key] > 0 && isFinite(p[key]) ? +p[key] : 0; });
+  return p;
+}
+
 const draw = {};
 draw.wrap = wrap;
 draw.fit = fit;
-draw.approach = function (D, today, M) {
-  const S = new Sheet(792, 612), st = OD.status(D, today), B = st.board;
-  const X0 = 22, X1 = 770, IW = X1 - X0, GAP = 5, FOOT_END = 574;
+draw.pageOf = pageOf;
+draw.pages = function (D, today, M, opt) {
+  opt = opt || {};
+  const pg = pageOf(D, opt.page), SZ = SIZES[pg.size], st = OD.status(D, today), B = st.board, TX = makeText(M);
+  const IW = SZ.w - 2 * SZ.m, IH = SZ.h - 2 * SZ.m + 4;
+  const R = function (t, sz, b, c) { return { t: t, sz: sz, b: !!b, c: c || 'ink' }; };
   const lateIds = {};
   st.late.forEach(function (x) { lateIds[x.dp.id] = true; });
   const callsFor = function (d) { return D.decs.filter(function (x) { return x.before === d.id; }); };
 
-  /* heading */
-  S.text(fit(OD.title(D), 470, 15, true, M), X0, 38, { size: 15, bold: true });
-  S.text('Operational approach', X1, 30, { size: 8, fill: 'ink3', anchor: 'end' });
-  S.text((st.dp.total ? st.dp.done + ' of ' + st.dp.total + ' decisive points reached, as of ' : 'As of ') + OD.date(today), X1, 42, { size: 8.5, bold: true, anchor: 'end' });
-  S.line(X0, 48, X1, 48, { stroke: 'ink', lw: 1.2 });
-
-  /* the problem */
-  let y = 54;
+  /* ---------------- what there is to say, as paragraphs ---------------- */
+  const title = TX.para([R(OD.title(D), 15, true)], { lh: 17 });
+  const status = (st.dp.total ? st.dp.done + ' of ' + st.dp.total + ' decisive points reached, as of ' : 'As of ') + OD.date(today);
   const ptext = OD.tidy(D.prob.text), labW = M('Problem', 9, true);
-  const plines = ptext ? wrap(ptext, IW - 24 - labW, 9, false, M, 3) : ['Not written yet.'];
-  const ph = 10 + plines.length * 11;
-  S.rect(X0, y, IW, ph, { fill: 'yellowSoft', stroke: 'yellow', lw: 1 });
-  S.text('Problem', X0 + 8, y + 13.5, { size: 9, bold: true });
-  plines.forEach(function (ln, i) { S.text(ln, X0 + 16 + labW, y + 13.5 + i * 11, { size: 9, fill: ptext ? 'ink' : 'ink3' }); });
-  y += ph + GAP;
-
-  /* how the height is shared: the lines take what they need, the lists at the foot take the rest */
-  const top = y, HEAD = 18, nL = Math.max(1, B.rows.length);
-  const QW = 214, DW = IW - GAP - QW;
-  // few enough to list in two columns of larger type, or many, in three columns of smaller type
-  const roomy = D.dps.length <= 30 && D.decs.length <= 8, dpCols = D.dps.length <= 16 ? 2 : 3, ROW = roomy ? 12.2 : 10.4, FS = roomy ? 8.3 : 7.4;
-  const decs = D.decs.map(function (x) {
-    const words = x.text + (x.made ? ' Decided' + (x.choice ? ': ' + x.choice : '.') : x.due ? ' (by\u0001' + OD.date(x.due, today).replace(/ /g, '\u0001') + ')' : '');
-    return { x: x, lines: wrap(words, QW - 36, FS, false, M, 2) };
-  });
-  const decRows = decs.reduce(function (n, q) { return n + q.lines.length; }, 0) + decs.length * 0.3;
-  const footWant = clamp(26 + Math.max(Math.ceil(D.dps.length / dpCols), decRows) * ROW + 8, 86, 240);
-  const laneH = clamp((FOOT_END - GAP - footWant - top - HEAD) / nL, 27, 76);
-  const bandEnd = top + HEAD + nL * laneH, bodyTop = top + HEAD;
-
-  /* the columns */
-  const cogs = D.cogs.filter(function (g) { return OD.tidy(g.name); });
-  const CW = 114, EW = 114, OW = 104, GW = cogs.length ? 58 : 0;
-  const lx = X0 + CW + GAP, lw = IW - CW - EW - OW - GW - GAP * (GW ? 4 : 3);
-  const gx = lx + lw + GAP, ox = GW ? gx + GW + GAP : gx, ex = X1 - EW;
-
-  /* where we are, and the end state */
-  headBox(S, 'Where we are', X0, top, CW, HEAD, 'wash', 'ink', 'line2');
-  S.rect(X0, bodyTop, CW, bandEnd - bodyTop, { fill: 'white', stroke: 'line2', lw: 0.8 });
-  bullets(S, D.env.conds.map(function (c) { return c.text; }), X0 + 6, bodyTop, CW - 10, bandEnd, M, 'Not written yet.');
-  headBox(S, 'End state', ex, top, EW, HEAD, 'wash', 'ink', 'line2');
-  S.rect(ex, bodyTop, EW, bandEnd - bodyTop, { fill: 'white', stroke: 'line2', lw: 0.8 });
-  const ends = D.end.conds.length ? D.end.conds.map(function (c) { return c.text; }) : OD.tidy(D.intent.end) ? [D.intent.end] : OD.tidy(D.dir.end) ? [D.dir.end] : [];
-  bullets(S, ends, ex + 6, bodyTop, EW - 10, bandEnd, M, 'Not written yet.');
-
-  /* phases across the top of the lines */
-  const marksIn = function (cell) { return cell.reduce(function (n, d) { return n + 1 + callsFor(d).length; }, 0); };
-  const HL = clamp(laneH * 0.3, 9, 15);                        // the length of an arrowhead
-  const wts = B.cols.map(function (c, ci) {
-    let m = 0;
-    B.rows.forEach(function (r) { m = Math.max(m, marksIn(r.cells[ci])); });
-    return Math.max(2.4, m + 0.6);
-  });
-  const wsum = wts.reduce(function (a, b) { return a + b; }, 0), span = lw - HL - 2, colX = [lx];
-  wts.forEach(function (w) { colX.push(colX[colX.length - 1] + span * w / wsum); });
-  B.cols.forEach(function (c, ci) {
-    const s = st.cols[ci], x = colX[ci], w = (ci === B.cols.length - 1 ? lx + lw : colX[ci + 1]) - x - (ci === B.cols.length - 1 ? 0 : 1.5);
-    const done = s.total > 0 && s.done === s.total, cur = ci === st.cur;
-    S.rect(x, top, w, HEAD, { fill: done ? 'greenSoft' : cur ? 'yellowSoft' : 'blueSoft', stroke: done ? 'green' : cur ? 'yellow' : 'track', lw: 0.8 });
-    // the whole title if it fits, then the number and the name, then the number alone: never a number cut short
-    const num = c.phase ? OD.roman(D.phases.indexOf(c.phase)) : '', fitsIn = function (t) { return M(t, 7.8, true) <= w - 6; };
-    let name = c.phase ? OD.phaseTitle(D, c.phase) : D.phases.length ? 'No phase yet' : 'In order';
-    if (c.phase && !fitsIn(name)) name = num + (c.phase.name ? ': ' + c.phase.name : '');
-    if (c.phase && !fitsIn(name)) name = M(num + ': ' + 'Abc\u2026', 7.8, true) <= w - 6 ? num + ': ' + fit(c.phase.name, w - 6 - M(num + ': ', 7.8, true), 7.8, true, M) : num;
-    S.text(fit(name, w - 4, 7.8, true, M), x + w / 2, top + HEAD / 2 + 2.8, { size: 7.8, bold: true, anchor: 'middle', fill: done ? 'green' : 'ink' });
-    if (ci) S.line(x - 0.75, bodyTop + 2, x - 0.75, bandEnd - 1, { stroke: 'line2', lw: 0.6, dash: [2, 2] });
-  });
-
-  /* the lines: decisive points above, the arrow below with its name inside */
-  const mw = clamp(laneH * 0.36, 9.5, 16.5), markRow = mw * 0.8 + 5.5;
-  if (!B.rows.length) {
-    const ay0 = bodyTop + markRow, ah = laneH - markRow - 4;
-    S.rect(lx, ay0, lw - HL, ah, { stroke: 'line2', lw: 0.8, dash: [3, 2] });
-    S.text('No lines yet', lx + 8, ay0 + ah / 2 + 2.8, { size: 8, fill: 'ink3' });
-  }
-  B.rows.forEach(function (row, ri) {
-    const L = st.lines[ri], line = row.line, ly = bodyTop + ri * laneH;
-    const ay0 = ly + markRow, ay1 = ly + laneH - 4, ah = ay1 - ay0, hx = lx + lw - HL, flare = Math.min(4, ah * 0.24);
-    S.path([['M', lx, ay0], ['L', hx, ay0], ['L', hx, ay0 - flare], ['L', lx + lw, ay0 + ah / 2], ['L', hx, ay1 + flare], ['L', hx, ay1], ['L', lx, ay1], ['Z']], { fill: 'blue' });
-    const size = clamp(ah * 0.42, 6.4, 9.4), count = L.total ? L.done + ' of ' + L.total : '', cw = count ? M(count, size - 0.6, false) + 10 : 0;
-    const whyMax = clamp(Math.floor((ah - size - 9) / 9), 0, 3), why = whyMax && OD.tidy(line.why) ? wrap(line.why, hx - lx - 14 - cw, 7.4, false, M, whyMax) : [];
-    const ty = ay0 + (ah - (why.length ? size + 2.5 + why.length * 9 : size)) / 2 + size * 0.86;
-    S.text(fit(OD.lineTitle(D, line) + (line.main ? ' (main effort)' : ''), hx - lx - 12 - cw, size, true, M), lx + 7, ty, { size: size, bold: true, fill: 'white' });
-    why.forEach(function (ln, j) { S.text(ln, lx + 7, ty + 2.5 + (j + 1) * 9, { size: 7.4, fill: 'white' }); });
-    if (count) S.text(count, hx - 4, ay0 + ah / 2 + size * 0.33, { size: size - 0.6, fill: 'white', anchor: 'end' });
-    row.cells.forEach(function (cell, ci) {
-      const marks = [];
-      cell.forEach(function (d) {
-        callsFor(d).forEach(function (x) { marks.push({ dec: x }); });
-        marks.push({ dp: d });
-      });
-      if (!marks.length) return;
-      const x0 = colX[ci] + 3, x1 = colX[ci + 1] - 3, room = x1 - x0, step = Math.min(mw + 4.5, room / marks.length), w = clamp(step - 1.2, 5, mw);
-      const first = (x0 + x1) / 2 - step * (marks.length - 1) / 2, by = ay0 - 2.6;
-      marks.forEach(function (m, i) {
-        const cx = first + i * step;
-        if (m.dp) {
-          tri(S, cx, by, w, m.dp.n, st.state[m.dp.id]);
-          if (lateIds[m.dp.id]) S.ellipse(cx + w * 0.4, by - w * 0.72, w * 0.13 + 0.6, w * 0.13 + 0.6, { fill: 'red', stroke: 'white', lw: 0.5 });
-          S.hit('dp:' + m.dp.id, cx - step / 2, by - w * 0.8 - 2, step, w * 0.8 + 4);
-        } else {
-          star(S, cx, by - w * 0.43, w, m.dec.n, !!m.dec.made);
-          S.hit('dec:' + m.dec.id, cx - step / 2, by - w * 0.8 - 2, step, w * 0.8 + 4);
-        }
-      });
-    });
-  });
-
-  /* the center of gravity: red when it is theirs, as on the template, and outlined blue when it is ours */
-  if (GW) {
-    headBox(S, 'COG', gx, top, GW, HEAD, 'red', 'white');
-    const show = cogs.slice(0, 3), more = cogs.length - show.length, room = bandEnd - bodyTop - 3 - (more ? 9 : 0), slot = (room - 3 * (show.length - 1)) / show.length;
-    show.forEach(function (g, i) {
-      const cy = bodyTop + 3 + i * (slot + 3) + slot / 2, rx = GW / 2 - 1, ry = Math.min(slot / 2 - 0.5, 84), theirs = g.side === 'o';
-      S.ellipse(gx + GW / 2, cy, rx, ry, { fill: theirs ? 'red' : 'white', stroke: theirs ? 'red' : 'blue', lw: 1.5 });
-      const fs = ry > 44 ? 7.8 : 7.2, lh = fs + 1.2, lines = wrap(g.name, rx * 1.64, fs, true, M, Math.max(1, Math.floor((ry * 1.24 - 9) / lh)));
-      const y0 = cy - (lines.length * lh + 8) / 2 + 6;
-      S.text(theirs ? 'Theirs' : 'Ours', gx + GW / 2, y0, { size: 6.4, anchor: 'middle', fill: theirs ? 'white' : 'ink3' });
-      lines.forEach(function (ln, j) { S.text(ln, gx + GW / 2, y0 + 9.4 + j * lh, { size: fs, bold: true, anchor: 'middle', fill: theirs ? 'white' : 'blue' }); });
-    });
-    if (more) S.text('+' + more + ' more', gx + GW / 2, bandEnd - 2, { size: 7, anchor: 'middle', fill: 'ink3' });
-  }
-
-  /* the objectives: solid green once achieved */
-  headBox(S, 'Objectives', ox, top, OW, HEAD, 'green', 'white');
+  const prob = TX.para([R(ptext || 'Not written yet.', 9, false, ptext ? 'ink' : 'ink3')], { lh: 11, marL: labW + 8, lead: { t: 'Problem', sz: 9, b: true, c: 'ink', x: 0 } });
+  const point = function (t) { return TX.para([R(t, 8.2)], { lh: 10, gap: 3, marL: 7, bullet: { kind: 'sq' } }); };
+  const envT = D.env.conds.map(function (c) { return OD.tidy(c.text); }).filter(Boolean);
+  const endT = (D.end.conds.length ? D.end.conds.map(function (c) { return c.text; }) : [D.intent.end || D.dir.end]).map(OD.tidy).filter(Boolean);
+  const envP = envT.map(point), endP = endT.map(point);
   const objs = D.end.objs;
-  if (!objs.length) S.text('None yet.', ox + 4, bodyTop + 12, { size: 7.4, fill: 'ink3' });
-  else {
-    const room = bandEnd - bodyTop - 3, bh = Math.min(76, (room - 3 * (objs.length - 1)) / objs.length), big = bh > 30 && objs.length <= 6, fs = big ? 8 : 7.2, lh = fs + 1.3;
-    objs.forEach(function (o, i) {
-      const by = bodyTop + 3 + i * (bh + 3);
-      S.rect(ox, by, OW, bh, { r: 2, fill: o.done ? 'green' : 'greenSoft', stroke: 'green', lw: 0.8 });
-      const lines = wrap((i + 1) + '. ' + o.text, OW - 10, fs, !!o.done, M, Math.max(1, Math.floor((bh - 3) / lh)));
-      const y0 = by + (bh - lines.length * lh) / 2 + fs * 0.88;
-      lines.forEach(function (ln, j) { S.text(ln, ox + 5, y0 + j * lh, { size: fs, bold: !!o.done, fill: o.done ? 'white' : 'ink' }); });
-      S.hit('obj:' + o.id, ox, by, OW, bh);
+  const objP = objs.map(function (o, i) { return TX.para([R((i + 1) + '. ' + o.text, 8, !!o.done, o.done ? 'white' : 'ink')], { lh: 9.3 }); });
+  const cogs = D.cogs.filter(function (g) { return OD.tidy(g.name); });
+  const cogP = cogs.map(function (g) {
+    const theirs = g.side === 'o';
+    return { g: g, theirs: theirs, label: TX.para([R(theirs ? 'Theirs' : 'Ours', 6.4, false, theirs ? 'white' : 'ink3')], { lh: 8.4, align: 'c' }),
+      name: TX.para([R(g.name, 7.8, true, theirs ? 'white' : 'blue')], { lh: 9, align: 'c' }) };
+  });
+  const cols = B.cols, nR = B.rows.length, nC = cols.length;
+  const marksOf = function (cell) {
+    const out = [];
+    cell.forEach(function (d) { callsFor(d).forEach(function (x) { out.push({ dec: x }); }); out.push({ dp: d }); });
+    return out;
+  };
+  // a column with more marks in it is given more of the width
+  const wts = cols.map(function (c, ci) {
+    let m = 0;
+    B.rows.forEach(function (r) { m = Math.max(m, marksOf(r.cells[ci]).length); });
+    return clamp(m + 0.6, 2.4, 9);
+  });
+  const wsum = wts.reduce(function (a, b) { return a + b; }, 0);
+  const heads = cols.map(function (c) {
+    const num = c.phase ? OD.roman(D.phases.indexOf(c.phase)) : '\u2013';
+    const full = c.phase ? OD.phaseTitle(D, c.phase) : D.phases.length ? 'No phase yet' : 'In order';
+    const short = c.phase ? num + (c.phase.name ? ': ' + c.phase.name : '') : full;
+    const mk = function (t) { return TX.para([R(t, 7.8, true)], { lh: 9.2, align: 'c' }); };
+    return { num: num, fullT: full, shortT: short, full: mk(full), short: mk(short) };
+  });
+  const legend = TX.para([R('Phases', 7, true, 'ink2'), R(D.phases.map(function (p, i) { return OD.roman(i) + ': ' + (p.name || 'not named'); }).join('; ') +
+    (D.phases.length && cols.some(function (c) { return !c.phase; }) ? '; \u2013: no phase yet' : '') + '.', 7, false, 'ink2')], { lh: 9 });
+  const lanes = B.rows.map(function (row, ri) {
+    const L = st.lines[ri], line = row.line, count = L.total ? L.done + ' of ' + L.total : '';
+    return { row: row, line: line, count: count, cw: count ? M(count, 8.2, false) + 10 : 0, cells: row.cells.map(marksOf),
+      name: TX.para([R(OD.lineTitle(D, line) + (line.main ? ' (main effort)' : ''), 9, true, 'white')], { lh: 10.6 }),
+      why: OD.tidy(line.why) ? TX.para([R(line.why, 7.6, false, 'white')], { lh: 9.2, before: 1.5 }) : null };
+  });
+  const dps = D.dps.slice().sort(function (a, b) { return a.n - b.n; });
+  const dpP = dps.map(function (d) {
+    const late = !!lateIds[d.id], when = d.done ? '' : late ? 'late' : d.due ? OD.date(d.due, today) : '';
+    return TX.para([R(d.name || 'Not named', 8.3, false, d.done ? 'ink3' : 'ink'), when ? R(when.replace(/ /g, '\u0001'), 7.4, late, late ? 'red' : 'ink3') : null],
+      { lh: 9.9, gap: 2.3, marL: 27, lead: { t: String(d.n), sz: 8.3, b: true, c: 'ink', x: 23, anchor: 'end' }, bullet: { kind: 'tri', state: st.state[d.id] || 'loose' }, hit: 'dp:' + d.id });
+  });
+  const decP = D.decs.map(function (x) {
+    const words = (x.text || 'Not written') + (x.made ? ' Decided' + (x.choice ? ': ' + x.choice : '.') : x.due ? ' (by\u0001' + OD.date(x.due, today).replace(/ /g, '\u0001') + ')' : '');
+    return TX.para([R(words, 8.3, false, x.made ? 'ink3' : 'ink')],
+      { lh: 9.9, gap: 3.3, marL: 29, lead: { t: String(x.n), sz: 8.3, b: true, c: 'ink', x: 25, anchor: 'end' }, bullet: { kind: 'star', made: !!x.made }, hit: 'dec:' + x.id });
+  });
+  // what a list says when some of it is on the next sheet; `none` when not one of its items had room here
+  const moreNote = function (n, marL, none) { return TX.para([R(none ? (n === 1 ? 'On the next sheet' : 'All ' + n + ' are on the next sheet') : '+' + n + ' more on the next sheet', 7, false, 'ink3')], { lh: 9, marL: marL || 0 }); };
+  const noteH = function (marL, w) { return Math.max(TX.count(moreNote(888, marL), w), TX.count(moreNote(888, marL, true), w)) * 9; };
+  const noneNote = function (t, sz) { return TX.para([R(t, sz || 8.2, false, 'ink3')], { lh: 10 }); };
+
+  /* ---------------- how much room each part needs, in the layout's own units ---------------- */
+  const memo = Object.create(null);
+  const ovalH = function (q, w) { return Math.max(30, (8.4 + TX.count(q.name, (w - 2) * 0.7) * 9 + 1) / 0.7 + 2); };
+  const objH = function (p, w) { return Math.max(20, TX.count(p, w - 10) * 9.3 + 7); };
+  // the height a side column needs to show everything, at this width
+  function needOf(b, w) {
+    const key = b + w;
+    let v = memo[key];
+    if (v !== undefined) return v;
+    if (b === 'c' || b === 'e') { const list = b === 'c' ? envP : endP; v = list.length ? list.reduce(function (s, p) { return s + TX.count(p, w - 11) * 10 + 3; }, 6) : 21; }
+    else if (b === 'o') v = objP.length ? objP.reduce(function (s, p) { return s + objH(p, w) + 3; }, 3) : 21;
+    else v = cogP.reduce(function (s, q) { return s + ovalH(q, w) + 3; }, 3);
+    memo[key] = v;
+    return v;
+  }
+  // the least width at which a side column shows everything in this height
+  function fitW(b, h, lo, hi) {
+    lo = Math.ceil(lo); hi = Math.max(lo, Math.floor(hi));
+    if (needOf(b, lo) <= h) return { w: lo, ok: true };
+    if (needOf(b, hi) > h) return { w: hi, ok: false };
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (needOf(b, mid) <= h) hi = mid; else lo = mid; }
+    return { w: hi, ok: true };
+  }
+  const widest = function (list, get) { return list.reduce(function (m, x) { return Math.max(m, get(x)); }, 0); };
+  // the width a column needs for its longest word to stay in one piece, leaving out any "word" longer than a fair share of the sheet: that one is cut whatever is done
+  const wordW = function (b, hi) {
+    const need = b === 'g' ? function (q) { return Math.ceil(q.name.maxTok / 0.7 + 3); } : b === 'o' ? function (p) { return Math.ceil(p.maxTok + 10.5); } : function (p) { return Math.ceil(p.maxTok + 18.5); };
+    return (b === 'g' ? cogP : b === 'o' ? objP : b === 'c' ? envP : endP).reduce(function (m, x) { const v = need(x); return v <= hi && v > m ? v : m; }, 0);
+  };
+  const EASY = { o: Math.ceil(widest(objP, function (p) { return p.one; }) / 4 + 10.5), g: Math.ceil(widest(cogP, function (q) { return q.name.one; }) / 4 / 0.7 + 3) };
+  const oneLine = function (b) {
+    const list = b === 'c' ? envP : b === 'e' ? endP : objP;
+    return list.reduce(function (m, p) { return Math.max(m, p.one); }, 0) + (b === 'o' ? 10.5 : 18.5);
+  };
+  /* The lines, drawn LW wide: where the phase columns fall, and how tall each lane has to be. Marks that do not fit side by side
+     in their column go on a second row, so a number in a triangle never gets too small to read. */
+  /* The marks are never drawn smaller than their usual size on paper, so the number inside stays readable: when the type is reduced
+     to fit more on the sheet, the marks are made larger in the layout's units by as much. */
+  let mk = MW, mkMax = MWMAX, colMin = COLMIN, LMIN = 0;
+  const useScale = function (k) {
+    const f = 1 / Math.min(1, k);
+    mk = MW * f; mkMax = MWMAX * f; colMin = mk + 6;
+    LMIN = Math.max(nR ? 200 : 110, colMin * nC + HL + 8);
+  };
+  function lanesPlan(LW, why) {
+    const span = LW - HL - 2, flex = Math.max(0, span - colMin * nC), colX = [0];
+    wts.forEach(function (w) { colX.push(colX[colX.length - 1] + colMin + flex * w / wsum); });
+    let total = 0;
+    const out = lanes.map(function (ln) {
+      const tw = LW - HL - 14 - ln.cw, nl = TX.count(ln.name, tw), wl = why && ln.why ? TX.count(ln.why, tw) : 0;
+      const arrow = Math.max(15, nl * 10.6 + (wl ? wl * 9.2 + 1.5 : 0) + 5.5);
+      let rows = 0;
+      ln.cells.forEach(function (marks, ci) {
+        if (!marks.length) return;
+        const per = Math.max(1, Math.floor((colX[ci + 1] - colX[ci] - 6 + 3.5) / (mk + 3.5)));
+        rows = Math.max(rows, Math.ceil(marks.length / per));
+      });
+      const h = (rows ? rows * (mk * 0.8 + 4) + 1.5 : 4) + arrow + 5;
+      total += h;
+      return { h: h, rows: rows, arrow: arrow };
+    });
+    return { total: nR ? total : 46, lanes: out, colX: colX, LW: LW };
+  }
+  const lanesAt = function (w, why) { const key = (why ? 'L' : 'l') + Math.round(mk * 100) + ':' + w; return memo[key] || (memo[key] = lanesPlan(w, why)); };
+  function fitLanes(h, lo, hi, why) {
+    lo = Math.ceil(lo); hi = Math.max(lo, Math.floor(hi));
+    if (lanesAt(lo, why).total <= h) return { w: lo, ok: true };
+    if (lanesAt(hi, why).total > h) return { w: hi, ok: false };
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (lanesAt(mid, why).total <= h) hi = mid; else lo = mid; }
+    return { w: hi, ok: true };
+  }
+  // what a phase's heading says in a cell this wide: its whole title, the number and the name, or the number alone
+  function headText(ci, room, n) {
+    const hd = heads[ci], fitsIn = function (p) { return p.maxTok <= room && TX.count(p, room) <= n; };
+    return fitsIn(hd.full) ? hd.fullT : fitsIn(hd.short) ? hd.shortT : null;
+  }
+  function headOK(LW, n) {
+    const colX = lanesPlan(LW, false).colX;
+    return cols.every(function (c, ci) { return headText(ci, (ci === nC - 1 ? LW : colX[ci + 1]) - colX[ci] - (ci === nC - 1 ? 0 : 1.5) - 6, n) != null; });
+  }
+  function lminHead(n, hi) {
+    let lo = Math.ceil(LMIN);
+    hi = Math.floor(hi);
+    if (hi < lo || !headOK(hi, n)) return null;
+    if (headOK(lo, n)) return lo;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (headOK(mid, n)) hi = mid; else lo = mid; }
+    return hi;
+  }
+  const dpH = function (tw) { return dpP.map(function (p) { return Math.max(1, TX.count(p, tw)) * p.lh; }); };
+  const dpGaps = dpP.map(function (p) { return p.gap; });
+  /* The lists along the foot: the decisive points in `n` columns, and the decisions QW wide (0 when there are none). */
+  function footPlan(IWb, QW, n) {
+    const DW = QW ? IWb - GAP - QW : IWb, colW = (DW - 14 - (n - 1) * 8) / n;
+    const colH = balance(dpH(colW), dpGaps, n);
+    let dh = 0;
+    if (QW) decP.forEach(function (p) { dh += Math.max(1, TX.count(p, QW - 10)) * p.lh + p.gap; });
+    return { QW: QW, DW: DW, cols: n, colW: colW, colH: colH, need: 22 + Math.max(dpP.length ? colH : 12, QW ? dh : 0) + 4,
+      cuts: dpP.some(function (p) { return p.maxTok > colW - 27 && p.maxTok <= IWb * 0.4; }) || (QW > 0 && decP.some(function (p) { return p.maxTok > QW - 38 && p.maxTok <= IWb * 0.4; })) };
+  }
+  function footOptions(IWb, fixedQ) {
+    const qws = !decP.length ? [0] : fixedQ ? [fixedQ] : [Math.min(214, IWb * 0.5)].concat([0.2, 0.24, 0.3, 0.36, 0.42, 0.5, 0.58].map(function (f) { return Math.round(IWb * f); }));
+    const out = [];
+    qws.forEach(function (QW, qi) {
+      const DW = QW ? IWb - GAP - QW : IWb, like = Math.min(D.dps.length <= 16 ? 2 : 3, Math.max(1, Math.floor((DW - 6) / 112)));
+      for (let n = 1; n <= 6; n++) {
+        if (n > 1 && (DW - 14 - (n - 1) * 8) / n < 104) break;
+        const f = footPlan(IWb, QW, n);
+        f.liked = qi === 0 && n === like;
+        out.push(f);
+      }
+    });
+    // the usual arrangement first, then the most compact
+    return out.sort(function (a, b) { return (a.cuts ? 1 : 0) - (b.cuts ? 1 : 0) || (b.liked ? 1 : 0) - (a.liked ? 1 : 0) || a.need - b.need; });
+  }
+  function keyRows(IWb) {
+    let rows = 1, x = 0;
+    KEY.forEach(function (it) { const w = 26 + M(it[1], 7, false); if (x > 0 && x + w - 13 > IWb - 84) { rows++; x = 0; } x += w; });
+    return rows;
+  }
+
+  /* ---------------- the layout for one type size ---------------- */
+  // the parts whose size does not depend on how the band is shared out
+  function frame(k) {
+    const IWb = IW / k, IHb = IH / k, rw = Math.max(M('Operational approach, continued', 8, false), M(status, 8.5, true));
+    const stacked = IWb - rw - 18 < IWb * 0.4, titleW = stacked ? IWb : IWb - rw - 18, tl = Math.max(1, TX.count(title, titleW));
+    const kr = keyRows(IWb);
+    return { IWb: IWb, IHb: IHb, stacked: stacked, titleW: titleW, tl: tl, headH: stacked ? 2 + tl * 17 + 18 : Math.max(26, 2 + tl * 17 + 6),
+      probH: Math.max(1, TX.count(prob, IWb - 16)) * 11 + 10, keyRows: kr, keyH: kr * 11 + 3 };
+  }
+  /* mode: how the phase headings are shown. n lines each; legend when the names are listed under the page instead.
+     Returns a plan, or null when not everything can be shown whole at this size. With `force`, always a plan. */
+  function attempt(k, mode, force) {
+    useScale(k);
+    const G = frame(k), IWb = G.IWb, HEAD = 8.8 + 9.2 * mode.n, legH = mode.legend ? TX.count(legend, IWb) * 9 + 3 : 0;
+    const A = G.IHb - G.headH - 6 - G.probH - GAP - GAP - 4 - legH - G.keyH;          // the band and the foot share this
+    const hasG = cogP.length > 0, gaps = GAP * (hasG ? 4 : 3);
+    const lmin = mode.legend ? LMIN : lminHead(mode.n, IWb);
+    if (lmin == null) return null;
+    const fx = { c: pg.cw ? clamp(pg.cw * IWb, 60, IWb * 0.6) : 0, e: pg.ew ? clamp(pg.ew * IWb, 60, IWb * 0.6) : 0, o: pg.ow ? clamp(pg.ow * IWb, 60, IWb * 0.5) : 0, g: hasG && pg.gw ? clamp(pg.gw * IWb, 40, IWb * 0.4) : 0 };
+    const HI = { c: IWb * 0.45, e: IWb * 0.45, o: IWb * 0.32, g: IWb * 0.26 };
+    // never narrower than its longest word, and by choice wide enough that a long name runs to four lines or so, not twelve
+    const LO = { c: Math.max(96, wordW('c', IWb * 0.2)), e: Math.max(96, wordW('e', IWb * 0.2)), o: Math.max(88, wordW('o', IWb * 0.16)), g: Math.max(54, wordW('g', IWb * 0.13)) };
+    const SOFT = { c: Math.max(114, LO.c), e: Math.max(114, LO.e), o: Math.max(104, LO.o), g: Math.max(58, LO.g) };
+    const sides = hasG ? ['c', 'e', 'o', 'g'] : ['c', 'e', 'o'];
+    const lWant = nR ? Math.max(lmin, IWb * 0.46) : Math.max(lmin, IWb * 0.2), lSoft = nR ? Math.max(lmin, IWb * 0.36) : lWant;
+    // the least widths at which everything shows in a band whose body is h tall
+    function band(h, soft, why) {
+      const r = { ok: true, g: 0 };
+      let sum = gaps;
+      sides.forEach(function (b) {
+        if (fx[b]) { r[b] = fx[b]; if (needOf(b, Math.floor(fx[b])) > h) r.ok = false; }
+        else { const f = fitW(b, h, LO[b], HI[b]); r[b] = soft ? Math.max(f.w, Math.min(SOFT[b], HI[b])) : f.w; if (!f.ok) r.ok = false; }
+        sum += r[b];
+      });
+      const lf = fitLanes(h, lmin, IWb, why !== false);
+      r.l = soft ? Math.max(lf.w, lSoft) : lf.w;
+      if (!lf.ok) r.ok = false;
+      r.sum = sum + r.l;
+      if (r.sum > IWb + 0.01) r.ok = false;
+      return r;
+    }
+    function least(lo, hi, test) {               // the least height in lo..hi that passes, or null
+      if (hi < lo || !test(hi)) return null;
+      if (test(lo)) return lo;
+      while (hi - lo > 1) { const mid = (lo + hi) / 2; if (test(mid)) hi = mid; else lo = mid; }
+      return hi;
+    }
+    // widths for a body h tall, with what is left over handed out
+    function share(h, why) {
+      const r = band(h, false, why);
+      let spare = IWb - r.sum;
+      if (spare <= 0) return r;
+      const give = function (b, upTo) { const add = Math.min(spare, Math.max(0, upTo - r[b])); r[b] += add; spare -= add; };
+      // in turn: the columns to their usual width, the lines to a fair width, long names room to run to a few lines, the lines to their usual width
+      sides.forEach(function (b) { if (!fx[b]) give(b, Math.min(SOFT[b], HI[b])); });
+      give('l', lSoft);
+      if (!fx.o) give('o', Math.min(HI.o, EASY.o));
+      if (hasG && !fx.g) give('g', Math.min(HI.g, EASY.g));
+      give('l', lWant);
+      // the rest goes to the lines and to the columns of words, each column up to the width at which nothing in it wraps
+      const cap = { c: Math.min(oneLine('c'), HI.c), e: Math.min(oneLine('e'), HI.e), o: Math.min(oneLine('o'), HI.o) };
+      for (let pass = 0; pass < 5 && spare > 0.5; pass++) {
+        const want = {};
+        let tot = 0;
+        if (nR) { want.l = 3; tot += 3; }
+        ['c', 'e', 'o'].forEach(function (b) { if (!fx[b] && r[b] < cap[b] - 0.5) { want[b] = b === 'o' ? 0.6 : 1; tot += want[b]; } });
+        if (!tot) break;
+        let used = 0;
+        Object.keys(want).forEach(function (b) { const a = b === 'l' ? spare * want[b] / tot : Math.min(spare * want[b] / tot, cap[b] - r[b]); r[b] += a; used += a; });
+        spare -= used;
+      }
+      r.l += Math.max(0, spare);
+      r.sum = IWb;
+      return r;
+    }
+    const foots = footOptions(IWb, pg.qw ? clamp(pg.qw * IWb, 90, IWb * 0.7) : 0);
+    const minFoot = foots.reduce(function (m, f) { return Math.min(m, f.need); }, Infinity);
+    const done = function (h, footH, foot, w, extra) { return Object.assign({ k: k, mode: mode, G: G, IWb: IWb, A: A, HEAD: HEAD, legH: legH, h: h, footH: footH, foot: foot, w: w, why: true, kL: 1, fits: true, lmin: lmin, keep: (LMIN + gaps) / IWb }, extra || {}); };
+    // an empty foot is kept slim; one with lists in it takes whatever height the band leaves
+    const slim = !dpP.length && !decP.length;
+
+    // set by hand, the foot is never so short that its heading and one line do not fit, nor so tall that the band has no room for a lane
+    const handFoot = pg.foot ? clamp(pg.foot * A, 44, Math.max(44, A - HEAD - 56)) : 0;
+    if (pg.foot) {
+      const footH = handFoot, h = A - HEAD - footH, foot = foots.filter(function (f) { return f.need <= footH + 0.01; })[0];
+      if (foot && h >= 24 && band(h).ok) return done(h, footH, foot, share(h));
+    } else {
+      const hmin = least(24, A - HEAD - minFoot, function (h) { return band(h).ok; });
+      const foot = hmin == null ? null : foots.filter(function (f) { return f.need <= A - HEAD - hmin + 0.01; })[0];
+      if (foot) {
+        const hMax = A - HEAD - foot.need;
+        // tall enough for the lines to be drawn at their usual size and for the columns to sit beside them at their usual width
+        const lanesWant = nR ? lanesAt(Math.round(lWant), true).lanes.reduce(function (s, l) { return s + Math.max(l.h, 76); }, 0) : 46;
+        const sideWant = least(hmin, hMax, function (h) { return band(h, true).ok; });
+        const h = clamp(Math.max(lanesWant, sideWant == null ? hMax : sideWant), hmin, hMax);
+        // a page with little on it keeps its natural height, and the paper below stays clear
+        const left = A - HEAD - h - foot.need, loose = slim || HEAD + h + foot.need < A * 0.8, w = share(h);
+        if (loose) return done(h, foot.need + Math.min(12, left), foot, w);
+        // a fuller one runs to the foot of the sheet. The height left over is shared between the band and the lists below it by how much
+        // each holds, so that neither stands half empty; the columns keep the widths they had, with a little air under their words.
+        const footH = foot.need + left * foot.need / (h + foot.need);
+        return done(A - HEAD - footH, footH, foot, w);
+      }
+    }
+    if (!force) return null;
+
+    /* Not everything fits whole. Lay it out as well as it will go: the lines stay whole, lists show what they can
+       and the rest moves to another sheet. */
+    const foot = foots.slice().sort(function (a, b) { return a.need - b.need; })[0];
+    const footH = pg.foot ? handFoot : clamp(foot.need, 44, Math.max(44, A * 0.4));
+    const h = Math.max(30, A - HEAD - footH);
+    let why = true, lf = fitLanes(h, lmin, IWb, true);
+    if (!lf.ok) { why = false; lf = fitLanes(h, lmin, IWb, false); }
+    const r = band(h, false, why);
+    r.l = lf.ok ? lf.w : Math.max(lmin, IWb * 0.5);
+    // (the lines give way as far as their columns allow, even if that costs the phase headings their names: sizes set by hand come first)
+    const room = IWb - gaps, floorOf = function (b) { return b === 'l' ? Math.min(r.l, LMIN) : fx[b] ? Math.min(fx[b], 60) : LO[b]; };
+    const total = function () { return sides.reduce(function (s, b) { return s + r[b]; }, r.l); };
+    // too wide: first the columns that were worked out give way, then the lines, then the ones set by hand
+    [sides.filter(function (b) { return !fx[b]; }), ['l'], sides.filter(function (b) { return fx[b]; })].forEach(function (group) {
+      const over = total() - room, slack = group.reduce(function (s, b) { return s + Math.max(0, r[b] - floorOf(b)); }, 0);
+      if (over <= 0 || slack <= 0) return;
+      const f = Math.min(1, over / slack);
+      group.forEach(function (b) { r[b] -= Math.max(0, r[b] - floorOf(b)) * f; });
+    });
+    if (total() > room) { const f = room / total(); sides.forEach(function (b) { r[b] *= f; }); r.l *= f; }
+    r.l += room - total();
+    // the lines, drawn smaller, when even that is not room enough for them: too narrow for their columns, or too short for their lanes
+    let kL = Math.min(1, r.l / LMIN);
+    if (lanesPlan(r.l / kL, why).total * kL > h + 0.01) {
+      why = false;
+      if (lanesPlan(r.l / kL, false).total * kL > h + 0.01) {
+        // halve until they fit (drawn small enough, every name is one line and the lanes take next to no height), then close in on the largest size that does
+        let lo = kL, hi = kL;
+        for (let i = 0; i < 16 && lanesPlan(r.l / lo, false).total * lo > h; i++) { hi = lo; lo /= 2; }
+        for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (lanesPlan(r.l / mid, false).total * mid <= h) lo = mid; else hi = mid; }
+        kL = lo;
+      }
+    }
+    return done(h, footH, foot, r, { why: why, kL: kL, fits: false, headOK: mode.legend || headOK(r.l / kL, mode.n) });
+  }
+
+  /* ---------------- putting a plan on the sheet ---------------- */
+  function render(pl) {
+    useScale(pl.k);
+    const S = new Sheet(SZ.w, SZ.h, M, TX), G = pl.G, IWb = pl.IWb, k = pl.k, Wd = pl.w, HEAD = pl.HEAD, h = pl.h;
+    const spill = { env: [], end: [], objs: [], cogs: [], dps: [], decs: [], whys: [] };
+    S.push(SZ.m, SZ.m, k);
+    /* heading */
+    S.tbox({ x: 0, y: 2, w: G.titleW, h: G.tl * 17, shape: 'none', paras: [title], name: 'Title' });
+    if (G.stacked) {
+      S.label('Operational approach', 0, 2 + G.tl * 17 + 11, { size: 8, fill: 'ink3' });
+      S.label(status, IWb, 2 + G.tl * 17 + 11, { size: 8.5, bold: true, anchor: 'end', name: 'Status' });
+    } else {
+      S.label('Operational approach', IWb, 8, { size: 8, fill: 'ink3', anchor: 'end' });
+      S.label(status, IWb, 20, { size: 8.5, bold: true, anchor: 'end', name: 'Status' });
+    }
+    S.rule(0, G.headH, IWb, G.headH, { stroke: 'ink', lw: 1.2, name: 'Rule' });
+    /* the problem, whole */
+    let y = G.headH + 6;
+    S.tbox({ x: 0, y: y, w: IWb, h: G.probH, fill: 'yellowSoft', stroke: 'yellow', lw: 1, ins: [8, 5, 8, 5], paras: [prob], name: 'Problem' });
+    y += G.probH + GAP;
+
+    /* the band: where each column sits */
+    const top = y, bodyTop = top + HEAD, bandEnd = bodyTop + h;
+    const xE = IWb - Wd.e, xO = xE - GAP - Wd.o, xG = Wd.g ? xO - GAP - Wd.g : xO, xL = Wd.c + GAP;
+    // the lines are drawn exactly as wide as the width they were measured at: a hair narrower and a name could wrap to one more line
+    const lw = Wd.l > 0 ? Wd.l : Math.max(10, xG - GAP - xL);
+    const headBox = function (label, x, w, fill, ink, stroke) {
+      // a column squeezed narrower than its heading keeps the heading on one line, in smaller letters
+      const sz = Math.min(8.4, 8.4 * Math.max(4, w - 5) / M(label, 8.4, true));
+      S.tbox({ x: x, y: top, w: w, h: HEAD, fill: fill, stroke: stroke || fill, lw: 0.8, anchor: 'm', paras: [TX.para([R(label, sz, true, ink)], { lh: Math.min(10, HEAD), align: 'c' })], name: label + ', heading' });
+    };
+    // how many of these paragraphs fit, each of them whole, leaving a line to say so when some do not
+    const fitCount = function (paras, iw, room) {
+      const hs = paras.map(function (p) { return Math.max(1, TX.count(p, iw)) * p.lh; });
+      let used = 0, n = 0;
+      for (; n < paras.length; n++) { if (used + hs[n] > room + 0.01) break; used += hs[n] + paras[n].gap; }
+      if (n === paras.length) return n;
+      const note = noteH(paras[0].marL, iw);
+      while (n > 0 && used + note > room + 0.01) { n--; used -= hs[n] + paras[n].gap; }
+      return n;
+    };
+    const listBox = function (o, paras, none, key) {
+      const iw = o.w - o.ins[0] - o.ins[2], n = fitCount(paras, iw, o.h - o.ins[1] - o.ins[3]), show = paras.slice(0, n);
+      if (!paras.length) show.push(noneNote(none));
+      else if (n < paras.length) show.push(moreNote(paras.length - n, paras[0].marL, n === 0));
+      for (let i = n; i < paras.length; i++) spill[key].push(i);
+      S.tbox(Object.assign({ fill: 'white', stroke: 'line2', lw: 0.8 }, o, { paras: show }));
+    };
+    headBox('Where we are', 0, Wd.c, 'wash', 'ink', 'line2');
+    listBox({ x: 0, y: bodyTop, w: Wd.c, h: h, ins: [6, 5, 5, 3], name: 'Where we are, list' }, envP, 'Not written yet.', 'env');
+    headBox('End state', xE, Wd.e, 'wash', 'ink', 'line2');
+    listBox({ x: xE, y: bodyTop, w: Wd.e, h: h, ins: [6, 5, 5, 3], name: 'End state, list' }, endP, 'Not written yet.', 'end');
+
+    /* the lines, under their phases */
+    const kL = pl.kL, LW = lw / kL, LP = lanesPlan(LW, pl.why), HEADl = HEAD / kL, bodyL = h / kL;
+    let legendOn = pl.mode.legend;
+    S.push(xL, bodyTop, kL);
+    cols.forEach(function (c, ci) {
+      const s = st.cols[ci], x = LP.colX[ci], last = ci === nC - 1, w = (last ? LW : LP.colX[ci + 1]) - x - (last ? 0 : 1.5);
+      const done = s.total > 0 && s.done === s.total, cur = ci === st.cur;
+      let text = headText(ci, w - 6, pl.mode.n);
+      if (text == null) { text = heads[ci].num; legendOn = true; }
+      S.tbox({ x: x, y: -HEADl, w: w, h: HEADl, fill: done ? 'greenSoft' : cur ? 'yellowSoft' : 'blueSoft', stroke: done ? 'green' : cur ? 'yellow' : 'track', lw: 0.8, ins: [3, 0, 3, 0], anchor: 'm',
+        paras: [TX.para([R(text, 7.8, true, done ? 'green' : 'ink')], { lh: 9.2, align: 'c' })], name: c.phase ? OD.phaseTag(D, c.phase) : 'Phase' });
+      if (ci) S.rule(x - 0.75, 2, x - 0.75, bodyL - 1, { stroke: 'line2', lw: 0.6, dash: [2, 2], name: 'Phase line' });
+    });
+    if (!nR) {
+      const bh = Math.max(14, Math.min(bodyL - 12, 40));
+      S.plain(0, 6, LW - HL, bh, { stroke: 'line2', lw: 0.8, dash: [3, 2], name: 'No lines yet' });
+      S.label('No lines yet', 8, 6 + bh / 2 + 2.8, { size: 8, fill: 'ink3' });
+    } else {
+      // spare height: each lane grows toward its usual size, and what is still left is shared out as space between them
+      const spare = Math.max(0, bodyL - LP.total);
+      const hs = LP.lanes.map(function (l) { return l.h + Math.min(spare / nR, Math.max(0, 76 - l.h)); });
+      const air = Math.max(0, bodyL - hs.reduce(function (a, b) { return a + b; }, 0)) / nR;
+      let ly = air / 2;
+      lanes.forEach(function (ln, ri) {
+        const lane = LP.lanes[ri], laneH = hs[ri];
+        // the marks as large as their column allows, up to their usual size
+        let mwMax = mkMax;
+        if (lane.rows > 1) mwMax = mk;
+        else ln.cells.forEach(function (marks, ci) { if (marks.length) mwMax = Math.min(mwMax, (LP.colX[ci + 1] - LP.colX[ci] - 6 + 3.5) / marks.length - 3.5); });
+        const mw = clamp(mk + (laneH - lane.h) * 0.3, mk, Math.max(mk, mwMax));
+        const ay0 = ly + (lane.rows ? lane.rows * (mw * 0.8 + 4) + 1.5 : 4), ay1 = ly + laneH - 5, ah = ay1 - ay0, flare = Math.min(4, ah * 0.24);
+        S.tbox({ x: 0, y: ay0, w: LW, h: ah, shape: 'arrow', head: HL, flare: flare, fill: 'blue', ins: [7, 1.5, HL + 7 + ln.cw, 1.5], anchor: 'm',
+          paras: pl.why && ln.why ? [ln.name, ln.why] : [ln.name], name: OD.lineTag(D, ln.line) });
+        if (ln.count) S.label(ln.count, LW - HL - 4, ay0 + ah / 2 + 8.2 * 0.35, { size: 8.2, fill: 'white', anchor: 'end', name: OD.lineTag(D, ln.line) + ', count' });
+        if (!pl.why && ln.why) spill.whys.push(ri);
+        ln.cells.forEach(function (marks, ci) {
+          if (!marks.length) return;
+          const x0 = LP.colX[ci] + 3, x1 = LP.colX[ci + 1] - 3, room = x1 - x0, per = Math.max(1, Math.floor((room + 3.5) / (mk + 3.5))), rows = Math.ceil(marks.length / per);
+          for (let r = 0; r < rows; r++) {
+            const part = marks.slice(r * per, (r + 1) * per), step = Math.min(mw + 4.5, room / part.length), w = clamp(step - 1.2, 5, mw);
+            const first = (x0 + x1) / 2 - step * (part.length - 1) / 2, by = ly + 2.9 + 0.8 * mw + (lane.rows - rows + r) * (mw * 0.8 + 4);
+            part.forEach(function (m, i) {
+              const cx = first + i * step;
+              if (m.dp) {
+                S.tri(cx, by, w, m.dp.n, st.state[m.dp.id], 'Decisive point ' + m.dp.n);
+                if (lateIds[m.dp.id]) S.dot(cx + w * 0.4, by - w * 0.72, w * 0.13 + 0.6, { fill: 'red', stroke: 'white', lw: 0.5, name: 'Late' });
+                S.hit('dp:' + m.dp.id, cx - step / 2, by - w * 0.8 - 2, step, w * 0.8 + 4);
+              } else {
+                S.star(cx, by - w * 0.43, w, m.dec.n, !!m.dec.made, 'Decision ' + m.dec.n);
+                S.hit('dec:' + m.dec.id, cx - step / 2, by - w * 0.8 - 2, step, w * 0.8 + 4);
+              }
+            });
+          }
+        });
+        ly += laneH + air;
+      });
+    }
+    S.pop();
+
+    /* boxes stacked in a column, each at least as tall as its words need; what is over is shared out between them, up to `cap` each */
+    const stack = function (x, w, hs, cap, key, drawOne) {
+      let n = 0, used = 3;
+      for (; n < hs.length; n++) { if (used + hs[n] > h + 0.01) break; used += hs[n] + 3; }
+      let note = null;
+      if (n < hs.length) {
+        const nh = noteH(0, w);
+        while (n > 0 && used + nh > h + 0.01) { n--; used -= hs[n] + 3; }
+        note = moreNote(hs.length - n, 0, n === 0);
+        for (let i = n; i < hs.length; i++) spill[key].push(i);
+      }
+      const spare = Math.max(0, h - used - (note ? TX.count(note, w) * 9 : 0));
+      let by = bodyTop + 3;
+      for (let i = 0; i < n; i++) {
+        const bh = hs[i] + Math.min(spare / n, Math.max(0, cap - hs[i]));
+        drawOne(i, x, by, w, bh);
+        by += bh + 3;
+      }
+      if (note) S.tbox({ x: x, y: by, w: w, h: TX.count(note, w) * 9, shape: 'none', paras: [note], name: 'More' });
+    };
+    /* the center of gravity: red when it is theirs, as on the template, and outlined blue when it is ours */
+    if (Wd.g) {
+      headBox('COG', xG, Wd.g, 'red', 'white');
+      stack(xG, Wd.g, cogP.map(function (q) { return ovalH(q, Wd.g); }), 168, 'cogs', function (i, x, by, w, bh) {
+        const q = cogP[i];
+        S.tbox({ x: x + 1, y: by, w: w - 2, h: bh, shape: 'ellipse', fill: q.theirs ? 'red' : 'white', stroke: q.theirs ? 'red' : 'blue', lw: 1.5, ins: [(w - 2) * 0.15, bh * 0.15, (w - 2) * 0.15, bh * 0.15], anchor: 'm',
+          paras: [q.label, q.name], name: 'Center of gravity' });
+      });
+    }
+    /* the objectives: solid green once achieved */
+    headBox('Objectives', xO, Wd.o, 'green', 'white');
+    if (!objP.length) S.label('None yet.', xO + 4, bodyTop + 12, { size: 7.4, fill: 'ink3' });
+    else stack(xO, Wd.o, objP.map(function (p) { return objH(p, Wd.o); }), 76, 'objs', function (i, x, by, w, bh) {
+      const o = objs[i];
+      S.tbox({ x: x, y: by, w: w, h: bh, r: 2, fill: o.done ? 'green' : 'greenSoft', stroke: 'green', lw: 0.8, ins: [5, 2, 5, 2], anchor: 'm', paras: [objP[i]], name: 'Objective ' + (i + 1), hit: 'obj:' + o.id });
+    });
+
+    /* the foot: every decisive point by number, and the decisions */
+    const fy = bandEnd + GAP, fh = pl.footH, F = pl.foot, room = fh - 22 - 4;
+    S.plain(0, fy, F.DW, fh, { fill: 'white', stroke: 'line2', lw: 0.8, name: 'Decisive points, box' });
+    S.tri(13, fy + 14.5, 11, null, '', 'Decisive point mark');
+    S.label('Decisive points', 23, fy + 13.6, { size: 8.6, bold: true });
+    if (!dpP.length) S.label('None yet.', 8, fy + 32, { size: 8.3, fill: 'ink3' });
+    else {
+      const hs = dpH(F.colW);
+      let n = flow(hs, dpGaps, F.cols, room), show = dpP;
+      if (n < dpP.length) {
+        // leave the last place for a line that says how many are on the next sheet
+        const nh = noteH(27, F.colW), tail = function (m) { return flow(hs.slice(0, m).concat([nh]), dpGaps.slice(0, m).concat([0]), F.cols, room) === m + 1; };
+        while (n > 0 && !tail(n)) n--;
+        show = dpP.slice(0, n).concat([moreNote(dpP.length - n, 27, n === 0)]);
+        for (let i = n; i < dpP.length; i++) spill.dps.push(i);
+      }
+      const colH = n < dpP.length ? room : Math.min(room, balance(hs, dpGaps, F.cols));
+      S.tbox({ x: 7, y: fy + 22, w: F.DW - 14, h: colH + 0.5, shape: 'none', cols: F.cols, colGap: 8, colH: colH, paras: show, name: 'Decisive points, list' });
+    }
+    if (F.QW) {
+      const qx = IWb - F.QW;
+      S.plain(qx, fy, F.QW, fh, { fill: 'white', stroke: 'line2', lw: 0.8, name: 'Decisions, box' });
+      S.star(13 + qx, fy + 10.3, 12, null, false, 'Decision mark');
+      S.label('Decisions', qx + 23, fy + 13.6, { size: 8.6, bold: true });
+      listBox({ x: qx + 4, y: fy + 22, w: F.QW - 8, h: room + 2, ins: [0, 0, 0, 0], shape: 'none', name: 'Decisions, list' }, decP, 'None yet.', 'decs');
+    }
+
+    /* under the page: the phases by name when their headings had no room for them, and the key */
+    const keyTop = G.IHb - G.keyH;
+    if (legendOn) S.tbox({ x: 0, y: keyTop - pl.legH, w: IWb, h: Math.max(9, pl.legH), shape: 'none', paras: [legend], name: 'Phases' });
+    let kx = 0, row = 0;
+    const paints = {
+      done: function (x, ky) { S.tri(x, ky + 0.8, 9, null, 'done', 'Key'); }, next: function (x, ky) { S.tri(x, ky + 0.8, 9, null, 'next', 'Key'); },
+      held: function (x, ky) { S.tri(x, ky + 0.8, 9, null, 'held', 'Key'); }, later: function (x, ky) { S.tri(x, ky + 0.8, 9, null, 'later', 'Key'); },
+      late: function (x, ky) { S.dot(x, ky - 2.6, 2.4, { fill: 'red', name: 'Key' }); }, open: function (x, ky) { S.star(x, ky - 2.8, 10, null, false, 'Key'); },
+      made: function (x, ky) { S.star(x, ky - 2.8, 10, null, true, 'Key'); }, now: function (x, ky) { S.plain(x - 5, ky - 6.4, 10, 7.4, { fill: 'yellowSoft', stroke: 'yellow', lw: 0.8, name: 'Key' }); }
+    };
+    KEY.forEach(function (it) {
+      const w = 26 + M(it[1], 7, false);
+      if (kx > 0 && kx + w - 13 > IWb - 84) { row++; kx = 0; }
+      const ky = G.IHb - 2 - (G.keyRows - 1 - row) * 11;
+      paints[it[0]](kx + 5, ky);
+      S.label(it[1], kx + 13, ky, { size: 7, fill: 'ink2', name: 'Key: ' + it[1] });
+      kx += w;
+    });
+    S.pop();
+
+    const ax = function (x) { return SZ.m + x * k; }, ay = function (v) { return SZ.m + v * k; };
+    const geom = { bandTop: ay(top), bodyTop: ay(bodyTop), bandEnd: ay(bandEnd), footTop: ay(fy), footEnd: ay(fy + fh), x0: ax(0), x1: ax(IWb),
+      cw: { at: ax(Wd.c + GAP / 2), v: Wd.c / IWb }, ew: { at: ax(xE - GAP / 2), v: Wd.e / IWb }, ow: { at: ax(xO - GAP / 2), v: Wd.o / IWb }, gw: Wd.g ? { at: ax(xG - GAP / 2), v: Wd.g / IWb } : null,
+      foot: { at: ay(bandEnd + GAP / 2), v: fh / pl.A }, qw: F.QW ? { at: ax(IWb - F.QW - GAP / 2), v: F.QW / IWb } : null, unitX: IWb * k, unitY: pl.A * k,
+      keep: pl.keep };                       // the share of the width the lines cannot do without
+    return { sheet: S, spill: spill, geom: geom, legendOn: legendOn };
+  }
+
+  /* ---------------- whatever did not fit, on sheets of its own ---------------- */
+  function continued(pl, spill) {
+    const parts = [];
+    const head = function (t) { parts.push(TX.para([R(t, 9.6, true)], { lh: 12, before: 9, gap: 4, keep: true })); };
+    if (spill.env.length) { head('Where we are, continued'); spill.env.forEach(function (i) { parts.push(envP[i]); }); }
+    if (spill.end.length) { head('End state, continued'); spill.end.forEach(function (i) { parts.push(endP[i]); }); }
+    if (spill.objs.length) { head('Objectives, continued'); spill.objs.forEach(function (i) { parts.push(TX.para([R((i + 1) + '. ' + objs[i].text + (objs[i].done ? ' (achieved)' : ''), 8.2)], { lh: 10, gap: 3 })); }); }
+    if (spill.cogs.length) { head('Centers of gravity, continued'); spill.cogs.forEach(function (i) { parts.push(point((cogP[i].theirs ? 'Theirs: ' : 'Ours: ') + cogP[i].g.name)); }); }
+    if (spill.whys.length) { head('What each line is for'); spill.whys.forEach(function (i) { parts.push(TX.para([R(OD.lineTitle(D, lanes[i].line) + ':', 8.2, true), R(lanes[i].line.why, 8.2)], { lh: 10, gap: 3 })); }); }
+    if (spill.dps.length) { head('Decisive points, continued'); spill.dps.forEach(function (i) { parts.push(dpP[i]); }); }
+    if (spill.decs.length) { head('Decisions, continued'); spill.decs.forEach(function (i) { parts.push(decP[i]); }); }
+    if (!parts.length) return [];
+    const G = pl.G, IWb = pl.IWb, k = pl.k, nc = clamp(Math.floor(IWb / 230), 1, 5), cgap = 18, cw = (IWb - (nc - 1) * cgap) / nc;
+    const y0 = G.headH + 8, colH = G.IHb - y0 - 12;
+    // which sheet and column each paragraph lands in; a heading is never left alone at the foot of a column
+    const sheets = [[[]]];
+    let cy = 0;
+    parts.forEach(function (p, i) {
+      const hh = Math.max(1, TX.count(p, cw)) * p.lh, next = p.keep && parts[i + 1] ? p.gap + Math.max(1, TX.count(parts[i + 1], cw)) * parts[i + 1].lh : 0;
+      const before = cy > 0 ? p.before : 0;
+      if (cy > 0 && cy + before + hh + next > colH + 0.01) {
+        const cur = sheets[sheets.length - 1];
+        if (cur.length < nc) cur.push([]); else sheets.push([[]]);
+        cy = 0;
+      }
+      const cur = sheets[sheets.length - 1];
+      cur[cur.length - 1].push(p);
+      cy += (cy > 0 ? p.before : 0) + hh + p.gap;
+    });
+    return sheets.map(function (columns) {
+      const S = new Sheet(SZ.w, SZ.h, M, TX);
+      S.push(SZ.m, SZ.m, k);
+      S.tbox({ x: 0, y: 2, w: G.titleW, h: G.tl * 17, shape: 'none', paras: [title], name: 'Title' });
+      if (G.stacked) S.label('Operational approach, continued', 0, 2 + G.tl * 17 + 11, { size: 8, fill: 'ink3' });
+      else S.label('Operational approach, continued', IWb, 8, { size: 8, fill: 'ink3', anchor: 'end' });
+      S.rule(0, G.headH, IWb, G.headH, { stroke: 'ink', lw: 1.2, name: 'Rule' });
+      columns.forEach(function (paras, ci) {
+        S.tbox({ x: ci * (cw + cgap), y: y0, w: cw, h: colH, shape: 'none', paras: paras, name: 'Continued, column ' + (ci + 1) });
+      });
+      S.pop();
+      return S;
     });
   }
 
-  /* the foot: every decisive point by number, and the decisions */
-  const fy = bandEnd + GAP, fh = FOOT_END - fy;
-  S.rect(X0, fy, DW, fh, { fill: 'white', stroke: 'line2', lw: 0.8 });
-  tri(S, X0 + 13, fy + 14.5, 11, null, '');
-  S.text('Decisive points', X0 + 23, fy + 13.6, { size: 8.6, bold: true });
-  const dps = D.dps.slice().sort(function (a, b) { return a.n - b.n; });
-  const fits = Math.max(1, Math.floor((fh - 24) / ROW)), cap = fits * dpCols, colW = (DW - 14) / dpCols, l0 = fy + 20 + ROW;
-  const showDps = dps.length > cap ? dps.slice(0, cap - 1) : dps, rows = dps.length > cap ? fits : Math.max(1, Math.ceil(dps.length / dpCols));
-  if (!dps.length) S.text('None yet.', X0 + 8, l0, { size: FS, fill: 'ink3' });
-  showDps.forEach(function (d, i) {
-    const x = X0 + 7 + Math.floor(i / rows) * colW, by = l0 + (i % rows) * ROW, state = st.state[d.id] || 'loose';
-    tri(S, x + 5, by + 0.6, FS + 1.2, null, state);
-    S.text(String(d.n), x + 23, by, { size: FS, bold: true, anchor: 'end' });
-    const late = lateIds[d.id], when = d.done ? '' : late ? 'late' : d.due ? OD.date(d.due, today) : '', ww = when ? M(when, FS - 0.9, !!late) + 5 : 0;
-    const name = fit(d.name, colW - 36 - ww, FS, false, M);
-    S.text(name, x + 27, by, { size: FS, fill: d.done ? 'ink3' : 'ink' });
-    if (when) S.text(when, x + 27 + M(name, FS, false) + 5, by, { size: FS - 0.9, fill: late ? 'red' : 'ink3', bold: !!late });
-    S.hit('dp:' + d.id, x, by - ROW + 2.5, colW - 4, ROW);
+  /* ---------------- choose the plan ---------------- */
+  // at each type size, try the phase headings on one line, then wrapped, then as numbers with the names listed below
+  // the height left for the band and the foot at a type size, in the layout's units, once the heading, the problem, the key and a list of phases are in
+  const roomAt = function (k) { const G = frame(k); return G.IHb - G.headH - 6 - G.probH - GAP - GAP - 4 - G.keyH - TX.count(legend, G.IWb) * 9 - 3; };
+  // type so large that the page's own frame no longer fits the sheet is brought down to the largest size that does
+  const sound = function (k) { while (k > 0.4 && roomAt(k) < 132) k = Math.round((k - 0.05) * 100) / 100; return Math.max(0.4, k); };
+  const modes = [{ n: 1, legend: false }, { n: 2, legend: false }, { n: 3, legend: false }, { n: 1, legend: true }];
+  const whole = function (k) { for (let mi = 0; mi < modes.length; mi++) { const p = attempt(k, modes[mi], false); if (p) return p; } return null; };
+  let plan = null, capped = false, low = 0;
+  if (pg.scale) { const want = clamp(pg.scale, 0.4, 2.5); low = sound(want); capped = low < want - 1e-9; plan = whole(low); }
+  else {
+    // the largest type, to a hundredth, at which everything is shown whole
+    low = sound(FLOOR);
+    plan = whole(SZ.top);
+    if (!plan) {
+      plan = whole(low);
+      let lo = low, hi = SZ.top;
+      while (plan && hi - lo > 0.0101) { const mid = Math.round((lo + hi) * 50) / 100, p = whole(mid); if (p) { lo = mid; plan = p; } else hi = mid; }
+    }
+  }
+  if (!plan) for (let mi = 0; mi < modes.length; mi++) { const p = attempt(low, modes[mi], true); if (p && (p.fits || p.headOK)) { plan = p; break; } }
+  let out = render(plan);
+  // a heading that had to fall back to its number, where no room had been kept to list the names: lay it out again with that room
+  if (out.legendOn && !plan.mode.legend) { plan = attempt(plan.k, modes[3], true); out = render(plan); }
+  const cont = continued(plan, out.spill), sheets = [out.sheet].concat(cont);
+  if (sheets.length > 1) sheets.forEach(function (S, i) {
+    S.push(SZ.m, SZ.m, plan.k);
+    S.label('Sheet ' + (i + 1) + ' of ' + sheets.length, plan.IWb, plan.G.IHb - 2, { size: 7, fill: 'ink3', anchor: 'end', name: 'Sheet number' });
+    S.pop();
   });
-  if (showDps.length < dps.length) {
-    const i = cap - 1;
-    S.text('+' + (dps.length - showDps.length) + ' more, listed on the next sheet', X0 + 7 + Math.floor(i / rows) * colW + 12, l0 + (i % rows) * ROW, { size: 7, fill: 'ink3' });
-  }
-  const qx = X1 - QW, QL = FS + 1.6;
-  S.rect(qx, fy, QW, fh, { fill: 'white', stroke: 'line2', lw: 0.8 });
-  star(S, qx + 13, fy + 10.3, 12, null, false);
-  S.text('Decisions', qx + 23, fy + 13.6, { size: 8.6, bold: true });
-  if (!decs.length) S.text('None yet.', qx + 8, l0, { size: FS, fill: 'ink3' });
-  let qy = l0, shownDecs = 0;
-  for (let i = 0; i < decs.length; i++) {
-    const q = decs[i], need = q.lines.length * QL + ROW - QL + 1;
-    if (qy + (q.lines.length - 1) * QL > FOOT_END - (i < decs.length - 1 ? 14 : 4)) break;
-    star(S, qx + 12, qy - FS * 0.36, FS + 2.4, null, !!q.x.made);
-    S.text(String(q.x.n), qx + 29, qy, { size: FS, bold: true, anchor: 'end' });
-    q.lines.forEach(function (ln, j) { S.text(ln, qx + 33, qy + j * QL, { size: FS, fill: q.x.made ? 'ink3' : 'ink' }); });
-    S.hit('dec:' + q.x.id, qx + 4, qy - ROW + 2.5, QW - 8, need);
-    qy += need; shownDecs++;
-  }
-  if (shownDecs < decs.length) S.text('+' + (decs.length - shownDecs) + ' more, listed on the next sheet', qx + 33, Math.min(qy, FOOT_END - 5), { size: 7, fill: 'ink3' });
-
-  /* the key */
-  let kx = X0;
-  const ky = 592, key = function (paint, label) {
-    paint(kx + 5);
-    S.text(label, kx + 13, ky, { size: 7, fill: 'ink2' });
-    kx += 13 + M(label, 7, false) + 13;
-  };
-  key(function (x) { tri(S, x, ky + 0.8, 9, null, 'done'); }, 'Reached');
-  key(function (x) { tri(S, x, ky + 0.8, 9, null, 'next'); }, 'Next on its line');
-  key(function (x) { tri(S, x, ky + 0.8, 9, null, 'held'); }, 'Next, waiting on another');
-  key(function (x) { tri(S, x, ky + 0.8, 9, null, 'later'); }, 'Later');
-  key(function (x) { S.ellipse(x, ky - 2.6, 2.4, 2.4, { fill: 'red' }); }, 'Late');
-  key(function (x) { star(S, x, ky - 2.8, 10, null, false); }, 'Decision to make');
-  key(function (x) { star(S, x, ky - 2.8, 10, null, true); }, 'Decided');
-  key(function (x) { S.rect(x - 5, ky - 6.4, 10, 7.4, { fill: 'yellowSoft', stroke: 'yellow', lw: 0.8 }); }, 'The phase it is in now');
-  return S;
+  const more = {};
+  let moved = 0;
+  Object.keys(out.spill).forEach(function (key) { more[key] = out.spill[key].length; moved += more[key]; });
+  return { sheets: sheets, size: SZ, scale: plan.k, auto: !pg.scale, set: ['scale', 'cw', 'ew', 'ow', 'gw', 'foot', 'qw'].some(function (key) { return pg[key] > 0; }), fits: sheets.length === 1, small: plan.kL < 1,
+    more: more, moved: moved, geom: out.geom, page: pg, capped: capped,
+    total: { env: envP.length, end: endP.length, objs: objP.length, cogs: cogP.length, dps: dpP.length, decs: decP.length } };
 };
+// The first sheet alone, as version 1.0 drew it.
+draw.approach = function (D, today, M, opt) { return draw.pages(D, today, M, opt).sheets[0]; };
 OD.draw = draw;
 
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1820,16 +2549,19 @@ OD.PDFDoc = Doc;
 
 /* ------------------------------------------------------------------ */
 /* The report: the approach on a page, then the plan in words          */
+/* opt: today, date, page (settings to use instead of the design's     */
+/* own), words (false leaves the plan in words out)                    */
 /* ------------------------------------------------------------------ */
 OD.report = function (D, opt) {
   opt = opt || {};
   const now = opt.date || new Date(), today = opt.today || OD.ymd(now), doc = new Doc(), title = OD.title(D);
   const M = function (s, size, bold) { return doc.tw(s, size, bold); };
-  doc.addPage(792, 612);
-  paint(doc, OD.draw.approach(D, today, M), 0, 0, 1);
+  // the approach: one sheet when everything fits on it, and further sheets for whatever had to move off the first
+  const pages = OD.draw.pages(D, today, M, { page: opt.page });
+  pages.sheets.forEach(function (sh) { doc.addPage(sh.w, sh.h); paint(doc, sh, 0, 0, 1); });
   // the plan in words: the outline, set in two columns on upright sheets
   const lines = [], colW = 252, size = 8.6, lh = 11.2;
-  OD.outlineParts(D, today).forEach(function (p) {
+  (opt.words === false ? [] : OD.outlineParts(D, today)).forEach(function (p) {
     const head = p.k === 'head', indent = p.k === 'sub' ? 14 : 0, mk = head || p.k === 'text' ? '' : p.mark;
     if (head) lines.push(null);
     // a paragraph runs as long as it is; a heading or a list line is held to a few lines
@@ -1837,7 +2569,7 @@ OD.report = function (D, opt) {
       lines.push({ s: ln, head: head, x: indent + (mk ? 11 : 0), mk: i ? '' : mk, mx: indent });
     });
   });
-  let page = 1, col = 0, y = 0;
+  let page = pages.sheets.length, col = 0, y = 0;
   const top = 64, bottom = 756, left = 42;
   const sheet = function () {
     doc.addPage(612, 792); page++; col = 0; y = top;
@@ -1864,8 +2596,264 @@ OD.report = function (D, opt) {
       if (ln.head) { doc.line(x0, y + 3.5, x0 + colW, y + 3.5, { color: PAL.line2, lw: 0.6 }); y += 4; }
     });
   }
-  return { bytes: doc.output({ title: title, date: now }), fileName: OD.fileName(title, 'pdf'), sheets: doc.pages.length };
+  return { bytes: doc.output({ title: title, date: now }), fileName: OD.fileName(title, 'pdf'), sheets: doc.pages.length, approach: pages.sheets.length, pages: pages };
 };
+
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* Op Design: the approach as a PowerPoint file. The same sheets the screen and the PDF show, written as real PowerPoint objects:
+   every box is a text box with its own paragraphs, every line an arrow with its words in it, every mark a shape, so each one can be
+   moved, resized and retyped there. A small ZIP writer (stored, not compressed) and the handful of parts a .pptx needs; no outside libraries.
+   No DOM access, so it runs under Node for testing. */
+(function (root) {
+'use strict';
+const OD = root.OD, PAL = OD.PAL;
+
+/* ------------------------------------------------------------------ */
+/* A ZIP file of stored entries                                        */
+/* ------------------------------------------------------------------ */
+const CRC = (function () {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function utf8(str) {
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+  const s = unescape(encodeURIComponent(str)), out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+// files: [{ name, text }] -> Uint8Array
+function zip(files, date) {
+  const d = date || new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), day = (Math.max(0, d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const parts = files.map(function (f) { const data = utf8(f.text); return { name: utf8(f.name), data: data, crc: crc32(data) }; });
+  let size = 22;
+  parts.forEach(function (p) { size += 30 + p.name.length + p.data.length + 46 + p.name.length; });
+  const out = new Uint8Array(size), v = new DataView(out.buffer);
+  let at = 0;
+  const u16 = function (n) { v.setUint16(at, n, true); at += 2; }, u32 = function (n) { v.setUint32(at, n >>> 0, true); at += 4; };
+  const put = function (bytes) { out.set(bytes, at); at += bytes.length; };
+  parts.forEach(function (p) {
+    p.at = at;
+    u32(0x04034B50); u16(20); u16(0x0800); u16(0); u16(time); u16(day); u32(p.crc); u32(p.data.length); u32(p.data.length); u16(p.name.length); u16(0);
+    put(p.name); put(p.data);
+  });
+  const dir = at;
+  parts.forEach(function (p) {
+    u32(0x02014B50); u16(20); u16(20); u16(0x0800); u16(0); u16(time); u16(day); u32(p.crc); u32(p.data.length); u32(p.data.length); u16(p.name.length); u16(0); u16(0); u16(0); u16(0); u32(0); u32(p.at);
+    put(p.name);
+  });
+  const dirSize = at - dir;
+  u32(0x06054B50); u16(0); u16(0); u16(parts.length); u16(parts.length); u32(dirSize); u32(dir); u16(0);
+  return out;
+}
+OD.zip = zip;
+OD.crc32 = crc32;
+
+/* ------------------------------------------------------------------ */
+/* Words and numbers as PowerPoint wants them                          */
+/* ------------------------------------------------------------------ */
+// Anything a person typed goes in as text only. Characters XML cannot hold are dropped; the joiner that keeps a date together becomes a hard space.
+function x(s) {
+  return String(s == null ? '' : s).replace(/\u0001/g, '\u00A0').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, function (m, keep) { return (keep || '') + '\uFFFD'; })
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function emu(pt) { return String(Math.round(pt * 12700)); }
+function hex(token) { return (PAL[token] || PAL.ink).replace('#', '').toUpperCase(); }
+function fill(token) { return token ? '<a:solidFill><a:srgbClr val="' + hex(token) + '"/></a:solidFill>' : '<a:noFill/>'; }
+function line(s) {
+  if (!s.stroke) return '<a:ln><a:noFill/></a:ln>';
+  const w = Math.max(0.25, s.lw || 1);
+  let dash = '';
+  if (s.dash && s.dash.length >= 2) {
+    const pc = function (v) { return String(Math.max(1000, Math.round(v / w * 100000))); };
+    dash = '<a:custDash><a:ds d="' + pc(s.dash[0]) + '" sp="' + pc(s.dash[1]) + '"/></a:custDash>';
+  }
+  return '<a:ln w="' + emu(w) + '">' + fill(s.stroke) + dash + '</a:ln>';
+}
+const FONT = '<a:latin typeface="Arial"/><a:cs typeface="Arial"/>';
+function run(r, text) {
+  const sz = Math.max(100, Math.round(r.sz * 100));
+  return '<a:r><a:rPr lang="en-US" sz="' + sz + '" b="' + (r.b ? 1 : 0) + '" dirty="0">' + fill(r.c || 'ink') + FONT + '</a:rPr><a:t>' + x(text == null ? r.t : text) + '</a:t></a:r>';
+}
+const hundredths = function (pt) { return String(Math.max(0, Math.round(pt * 100))); };
+/* The mark in front of a list item. PowerPoint cannot draw the app's own small triangle and star as bullets, so the list uses the nearest
+   letter-shaped marks, in the colour that says how far along the item is. The shapes on the lines above carry the exact marks. */
+function bulletOf(b) {
+  if (!b) return '<a:buNone/>';
+  if (b.kind === 'tri') {
+    const c = b.state === 'done' ? '1E7A46' : b.state === 'next' ? 'B88A00' : 'A3AA95';
+    return '<a:buClr><a:srgbClr val="' + c + '"/></a:buClr><a:buSzPct val="100000"/><a:buFont typeface="Arial"/><a:buChar char="&#9650;"/>';
+  }
+  if (b.kind === 'star') return '<a:buClr><a:srgbClr val="' + (b.made ? '1E7A46' : 'B88A00') + '"/></a:buClr><a:buSzPct val="120000"/><a:buFont typeface="Wingdings" pitchFamily="2" charset="2"/><a:buChar char="&#171;"/>';
+  return '<a:buClr><a:srgbClr val="' + hex('ink3') + '"/></a:buClr><a:buSzPct val="80000"/><a:buFont typeface="Arial"/><a:buChar char="&#9642;"/>';
+}
+function para(p, first) {
+  const algn = p.align === 'c' ? 'ctr' : p.align === 'r' ? 'r' : 'l';
+  let marL = 0, indent = 0, tabs = '', body = '';
+  const spacing = (p.lh ? '<a:lnSpc><a:spcPts val="' + hundredths(p.lh) + '"/></a:lnSpc>' : '') +
+    '<a:spcBef><a:spcPts val="' + hundredths(first ? 0 : p.before || 0) + '"/></a:spcBef><a:spcAft><a:spcPts val="' + hundredths(p.gap || 0) + '"/></a:spcAft>';
+  if (p.bullet) {
+    // the mark hangs to the left; the number, when there is one, leads the words
+    const hang = p.bullet.kind === 'sq' ? p.marL : p.bullet.kind === 'star' ? 13 * p.runs[0].sz / 8.3 : 11 * p.runs[0].sz / 8.3;
+    marL = hang; indent = -hang;
+    if (p.lead) body += run(p.lead, p.lead.t + '\u00A0\u00A0');
+  } else if (p.lead) {
+    // a label that sits to the left of the words, which all start at the same place
+    marL = p.marL; indent = -p.marL;
+    tabs = '<a:tabLst><a:tab pos="' + emu(p.marL) + '" algn="l"/></a:tabLst>';
+    body += run(p.lead, p.lead.t + '\t');
+  } else marL = p.marL || 0;
+  p.runs.forEach(function (r, i) { body += run(r, (i ? ' ' : '') + r.t); });
+  return '<a:p><a:pPr marL="' + emu(marL) + '" indent="' + emu(indent) + '" algn="' + algn + '">' + spacing + bulletOf(p.bullet) + tabs + '</a:pPr>' + body + '</a:p>';
+}
+function textBody(s, o) {
+  o = o || {};
+  const ins = o.ins || s.ins || [0, 0, 0, 0], anchor = { t: 't', m: 'ctr', b: 'b' }[o.anchor || s.anchor || 't'];
+  const colsAttr = s.cols > 1 ? ' numCol="' + s.cols + '" spcCol="' + emu(s.colGap || 0) + '"' : '';
+  const paras = s.paras.length ? s.paras.map(function (p, i) { return para(p, i === 0); }).join('') : '<a:p><a:endParaRPr lang="en-US" sz="800" dirty="0"/></a:p>';
+  return '<p:txBody><a:bodyPr vert="horz" wrap="' + (s.wrap === false ? 'none' : 'square') + '" lIns="' + emu(ins[0]) + '" tIns="' + emu(ins[1]) + '" rIns="' + emu(ins[2]) + '" bIns="' + emu(ins[3]) + '"' + colsAttr +
+    ' rtlCol="0" anchor="' + anchor + '"><a:noAutofit/></a:bodyPr><a:lstStyle/>' + paras + '</p:txBody>';
+}
+// One number, centred in a small mark.
+function numberBody(s, anchor, bottom) {
+  if (!s.text) return '';
+  return '<p:txBody><a:bodyPr vert="horz" wrap="none" lIns="0" tIns="0" rIns="0" bIns="' + emu(bottom || 0) + '" rtlCol="0" anchor="' + anchor + '"><a:noAutofit/></a:bodyPr><a:lstStyle/>' +
+    '<a:p><a:pPr algn="ctr"><a:buNone/></a:pPr>' + run({ sz: s.sz, b: true, c: s.tc }, s.text) + '</a:p></p:txBody>';
+}
+function geom(prst, av) {
+  return '<a:prstGeom prst="' + prst + '"><a:avLst>' + (av || []).map(function (g) { return '<a:gd name="' + g[0] + '" fmla="val ' + Math.round(g[1]) + '"/>'; }).join('') + '</a:avLst></a:prstGeom>';
+}
+function xfrm(s) {
+  return '<a:xfrm><a:off x="' + emu(s.x) + '" y="' + emu(s.y) + '"/><a:ext cx="' + emu(Math.max(0, s.w)) + '" cy="' + emu(Math.max(0, s.h)) + '"/></a:xfrm>';
+}
+function sp(id, s, prst, av, body, textBox) {
+  return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="' + x(s.name || 'Shape') + '"/><p:cNvSpPr' + (textBox ? ' txBox="1"' : '') + '/><p:nvPr/></p:nvSpPr><p:spPr>' + xfrm(s) + geom(prst, av) +
+    fill(s.fill) + line(s) + '</p:spPr>' + body + '</p:sp>';
+}
+function shapeXml(s, id) {
+  if (s.k === 'line') {
+    const x0 = Math.min(s.x1, s.x2), y0 = Math.min(s.y1, s.y2), flipV = (s.x2 - s.x1) * (s.y2 - s.y1) < 0;
+    return '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="' + id + '" name="' + x(s.name || 'Line') + '"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm' + (flipV ? ' flipV="1"' : '') + '><a:off x="' + emu(x0) + '" y="' + emu(y0) +
+      '"/><a:ext cx="' + emu(Math.abs(s.x2 - s.x1)) + '" cy="' + emu(Math.abs(s.y2 - s.y1)) + '"/></a:xfrm>' + geom('line') + line(s) + '</p:spPr></p:cxnSp>';
+  }
+  if (s.k === 'text') return sp(id, s, 'rect', null, textBody(s), true);
+  if (s.k === 'rect') {
+    const r = s.r > 0.05 ? Math.min(50000, s.r / Math.max(0.01, Math.min(s.w, s.h)) * 100000) : 0;
+    return sp(id, s, r ? 'roundRect' : 'rect', r ? [['adj', r]] : null, s.paras && s.paras.length ? textBody(s) : '');
+  }
+  // an oval keeps its words inside the rectangle that fits within it, which is where PowerPoint puts them too
+  if (s.k === 'ellipse') return sp(id, s, 'ellipse', null, s.paras && s.paras.length ? textBody(s, { ins: [0, 0, 0, 0] }) : '');
+  if (s.k === 'tri') return sp(id, s, 'triangle', [['adj', 50000]], numberBody(s, 'b', Math.max(0, s.w / 27 * 4.1 - 0.215 * s.sz)));
+  if (s.k === 'star') return sp(id, s, 'star5', [['adj', 23240], ['hf', 105146], ['vf', 110557]], numberBody(s, 'ctr', 0));
+  if (s.k === 'arrow') {
+    // PowerPoint's own right arrow: the shaft as a share of the height, the head as a share of the shorter side
+    const shaft = Math.max(1, s.h - 2 * s.flare), a1 = clampN(100000 * shaft / Math.max(1, s.h), 1000, 100000), a2 = clampN(100000 * s.head / Math.max(1, Math.min(s.w, s.h)), 0, 100000 * s.w / Math.max(1, Math.min(s.w, s.h)));
+    // its words may run a little way into the head; hold them back to where the app keeps them
+    const into = s.head * (s.flare / Math.max(0.01, s.h / 2));
+    return sp(id, s, 'rightArrow', [['adj1', a1], ['adj2', a2]], textBody(s, { ins: [s.ins[0], s.ins[1], Math.max(0, s.ins[2] - s.head + into), s.ins[3]] }));
+  }
+  return '';
+}
+function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+/* ------------------------------------------------------------------ */
+/* The parts of the file that are the same every time                  */
+/* ------------------------------------------------------------------ */
+const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+const CT = 'application/vnd.openxmlformats-officedocument.presentationml.';
+function rels(list) {
+  return XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    list.map(function (r, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + r[0] + '" Target="' + r[1] + '"/>'; }).join('') + '</Relationships>';
+}
+const GROUP = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+function levels(size) {
+  let s = '';
+  for (let i = 1; i <= 9; i++) {
+    s += '<a:lvl' + i + 'pPr marL="' + (i - 1) * 457200 + '" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="' + size + '" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill>' +
+      '<a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl' + i + 'pPr>';
+  }
+  return s;
+}
+function theme() {
+  const c = function (name, v) { return '<a:' + name + '><a:srgbClr val="' + v + '"/></a:' + name + '>'; };
+  const solid = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', ln = function (w) { return '<a:ln w="' + w + '" cap="flat" cmpd="sng" algn="ctr">' + solid + '<a:prstDash val="solid"/></a:ln>'; };
+  const fonts = '<a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/>', fx = '<a:effectStyle><a:effectLst/></a:effectStyle>';
+  return XML + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Op Design"><a:themeElements><a:clrScheme name="Op Design">' +
+    c('dk1', '1D2118') + c('lt1', 'FFFFFF') + c('dk2', '333D29') + c('lt2', 'EEF0E8') + c('accent1', '1D5FA8') + c('accent2', 'B4281E') + c('accent3', '1E7A46') + c('accent4', 'F2C200') + c('accent5', '5F6754') + c('accent6', 'C9DBF0') +
+    c('hlink', '1D5FA8') + c('folHlink', '5F6754') + '</a:clrScheme><a:fontScheme name="Op Design"><a:majorFont>' + fonts + '</a:majorFont><a:minorFont>' + fonts + '</a:minorFont></a:fontScheme>' +
+    '<a:fmtScheme name="Op Design"><a:fillStyleLst>' + solid + solid + solid + '</a:fillStyleLst><a:lnStyleLst>' + ln(9525) + ln(19050) + ln(28575) + '</a:lnStyleLst><a:effectStyleLst>' + fx + fx + fx + '</a:effectStyleLst>' +
+    '<a:bgFillStyleLst>' + solid + solid + solid + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
+}
+function master() {
+  return XML + '<p:sldMaster ' + NS + '><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>' + GROUP + '</p:spTree></p:cSld>' +
+    '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>' +
+    '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle>' + levels(2400) + '</p:titleStyle><p:bodyStyle>' + levels(1200) + '</p:bodyStyle><p:otherStyle>' + levels(1200) + '</p:otherStyle></p:txStyles></p:sldMaster>';
+}
+function layout() {
+  return XML + '<p:sldLayout ' + NS + ' type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>' + GROUP + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>';
+}
+function slide(sheet) {
+  let id = 1;
+  return XML + '<p:sld ' + NS + '><p:cSld><p:spTree>' + GROUP + sheet.shapes.map(function (s) { id++; return shapeXml(s, id); }).join('') + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+}
+
+/* The approach as a .pptx: one slide for each sheet, the size of the sheet. opt: today, date, page (settings to use instead of the design's own). */
+OD.pptx = function (D, opt) {
+  opt = opt || {};
+  const now = opt.date || new Date(), today = opt.today || OD.ymd(now), doc = new OD.PDFDoc(), title = OD.title(D);
+  const pages = opt.pages || OD.draw.pages(D, today, function (s, size, bold) { return doc.tw(s, size, bold); }, { page: opt.page });
+  const n = pages.sheets.length, W = pages.size.w, H = pages.size.h, iso = now.toISOString().replace(/\.\d+Z$/, 'Z');
+  const files = [];
+  const add = function (name, text) { files.push({ name: name, text: text }); };
+  let types = XML + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/ppt/presentation.xml" ContentType="' + CT + 'presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="' + CT + 'slideMaster+xml"/>' +
+    '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="' + CT + 'slideLayout+xml"/>';
+  for (let i = 1; i <= n; i++) types += '<Override PartName="/ppt/slides/slide' + i + '.xml" ContentType="' + CT + 'slide+xml"/>';
+  types += '<Override PartName="/ppt/presProps.xml" ContentType="' + CT + 'presProps+xml"/><Override PartName="/ppt/viewProps.xml" ContentType="' + CT + 'viewProps+xml"/>' +
+    '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/ppt/tableStyles.xml" ContentType="' + CT + 'tableStyles+xml"/>' +
+    '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>';
+  add('[Content_Types].xml', types);
+  add('_rels/.rels', rels([[REL + 'officeDocument', 'ppt/presentation.xml'], ['http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties', 'docProps/core.xml'], [REL + 'extended-properties', 'docProps/app.xml']]));
+  add('docProps/app.xml', XML + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><TotalTime>0</TotalTime><Words>0</Words>' +
+    '<Application>Microsoft Office PowerPoint</Application><PresentationFormat>Custom</PresentationFormat><Paragraphs>0</Paragraphs><Slides>' + n + '</Slides><Notes>0</Notes><HiddenSlides>0</HiddenSlides><MMClips>0</MMClips><ScaleCrop>false</ScaleCrop>' +
+    '<Company></Company><LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>16.0000</AppVersion></Properties>');
+  add('docProps/core.xml', XML + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
+    'xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + x(title) + '</dc:title><dc:creator>Op Design</dc:creator><cp:lastModifiedBy>Op Design</cp:lastModifiedBy><cp:revision>1</cp:revision>' +
+    '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified></cp:coreProperties>');
+  const presRels = [[REL + 'slideMaster', 'slideMasters/slideMaster1.xml']];
+  let ids = '';
+  for (let i = 1; i <= n; i++) { presRels.push([REL + 'slide', 'slides/slide' + i + '.xml']); ids += '<p:sldId id="' + (255 + i) + '" r:id="rId' + (i + 1) + '"/>'; }
+  presRels.push([REL + 'presProps', 'presProps.xml'], [REL + 'viewProps', 'viewProps.xml'], [REL + 'theme', 'theme/theme1.xml'], [REL + 'tableStyles', 'tableStyles.xml']);
+  add('ppt/presentation.xml', XML + '<p:presentation ' + NS + ' saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>' + ids + '</p:sldIdLst>' +
+    '<p:sldSz cx="' + emu(W) + '" cy="' + emu(H) + '"/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="en-US"/></a:defPPr>' + levels(1800) + '</p:defaultTextStyle></p:presentation>');
+  add('ppt/_rels/presentation.xml.rels', rels(presRels));
+  add('ppt/presProps.xml', XML + '<p:presentationPr ' + NS + '/>');
+  add('ppt/viewProps.xml', XML + '<p:viewPr ' + NS + '><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:slideViewPr><p:cSldViewPr><p:cViewPr varScale="1"><p:scale><a:sx n="100" d="100"/><a:sy n="100" d="100"/></p:scale>' +
+    '<p:origin x="0" y="0"/></p:cViewPr><p:guideLst/></p:cSldViewPr></p:slideViewPr><p:notesTextViewPr><p:cViewPr><p:scale><a:sx n="1" d="1"/><a:sy n="1" d="1"/></p:scale><p:origin x="0" y="0"/></p:cViewPr></p:notesTextViewPr><p:gridSpacing cx="72008" cy="72008"/></p:viewPr>');
+  add('ppt/tableStyles.xml', XML + '<a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>');
+  add('ppt/theme/theme1.xml', theme());
+  add('ppt/slideMasters/slideMaster1.xml', master());
+  add('ppt/slideMasters/_rels/slideMaster1.xml.rels', rels([[REL + 'slideLayout', '../slideLayouts/slideLayout1.xml'], [REL + 'theme', '../theme/theme1.xml']]));
+  add('ppt/slideLayouts/slideLayout1.xml', layout());
+  add('ppt/slideLayouts/_rels/slideLayout1.xml.rels', rels([[REL + 'slideMaster', '../slideMasters/slideMaster1.xml']]));
+  pages.sheets.forEach(function (sheet, i) {
+    add('ppt/slides/slide' + (i + 1) + '.xml', slide(sheet));
+    add('ppt/slides/_rels/slide' + (i + 1) + '.xml.rels', rels([[REL + 'slideLayout', '../slideLayouts/slideLayout1.xml']]));
+  });
+  return { bytes: zip(files, now), fileName: OD.fileName(title, 'pptx'), slides: n, pages: pages };
+};
+OD.PPTX_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -1918,7 +2906,11 @@ const ICONS = {
   design: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
   board: '<path d="M3 7h12l3 0"/><path d="M3 12h12"/><path d="M3 17h12"/><path d="M15 4l5 3-5 3z" fill="currentColor"/><path d="M15 9l5 3-5 3z"/><path d="M15 14l5 3-5 3z"/>',
   next: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
-  brief: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18M8 9v10M17 9v10"/><path d="M10.5 13h4l-1.2-1.4M14.5 13l-1.2 1.4"/>'
+  brief: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18M8 9v10M17 9v10"/><path d="M10.5 13h4l-1.2-1.4M14.5 13l-1.2 1.4"/>',
+  print: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 14h10v6H7z"/>',
+  slides: '<rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M12 17v3M8 20h8"/><path d="M7 9h6M7 12.5h4"/>',
+  grip: '<circle cx="9" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.5" fill="currentColor" stroke="none"/>',
+  down: '<path d="M6 9l6 6 6-6"/>'
 };
 function icon(name) {
   const s = document.createElementNS(SVGNS, 'svg');
@@ -1975,7 +2967,7 @@ function loadIndex() {
   const raw = store.get('index', []);
   S.index = (Array.isArray(raw) ? raw : []).filter(function (e) { return e && OD.okId(e.id); }).map(function (e) {
     return { id: e.id, title: String(e.title || '').slice(0, 120), updated: String(e.updated || ''), done: Number(e.done) || 0, total: Number(e.total) || 0,
-      next: String(e.next || '').slice(0, 200), late: Number(e.late) || 0, ended: e.ended === true };
+      next: String(e.next || '').slice(0, 200), late: Number(e.late) || 0, ended: e.ended === true, created: String(e.created || ''), group: OD.tidy(typeof e.group === 'string' ? e.group : '').slice(0, 40) };
   });
 }
 /* Brings the list of designs back in step with what is really stored: a design the list has lost track of is put back on it,
@@ -1989,7 +2981,7 @@ function refreshIndex() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i), id = k && k.indexOf(KEY + 'd.') === 0 ? k.slice(KEY.length + 2) : '';
-      if (id && OD.okId(id) && !have[id]) { have[id] = true; S.index.push({ id: id, title: '', updated: '', done: 0, total: 0, next: '', late: 0, ended: false, found: true }); }
+      if (id && OD.okId(id) && !have[id]) { have[id] = true; S.index.push({ id: id, title: '', updated: '', done: 0, total: 0, next: '', late: 0, ended: false, created: '', group: '', found: true }); }
     }
   } catch (e) { return; }
   if (S.index.length > 200 && !S.index.some(function (e) { return e.found; })) return;      // too many to read through on every start
@@ -2005,7 +2997,7 @@ function refreshIndex() {
 }
 function entryFor(D) {
   const p = OD.progress(D, today());
-  return { id: D.id, title: OD.title(D), updated: D.updated, done: p.done, total: p.total, next: p.next, late: p.late, ended: p.ended };
+  return { id: D.id, title: OD.title(D), updated: D.updated, done: p.done, total: p.total, next: p.next, late: p.late, ended: p.ended, created: D.created, group: D.group || '' };
 }
 function putIndex(D) {
   const e = entryFor(D), at = S.index.findIndex(function (x) { return x.id === D.id; });
@@ -2413,7 +3405,8 @@ function canShareFiles(type) {
   try {
     if (!navigator.canShare || !navigator.share) return false;
     if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return false;
-    return navigator.canShare({ files: [new File([new Blob(['x'], { type: type })], 'x.' + (type === 'application/pdf' ? 'pdf' : 'txt'), { type: type })] });
+    const ext = type === 'application/pdf' ? 'pdf' : /presentationml/.test(type) ? 'pptx' : 'txt';
+    return navigator.canShare({ files: [new File([new Blob(['x'], { type: type })], 'x.' + ext, { type: type })] });
   } catch (e) { return false; }
 }
 function download(blob, name) {
@@ -2516,20 +3509,7 @@ function renderHome(app) {
       h('button', { type: 'button', text: 'Back up now', onclick: backupAll })));
   }
   page.appendChild(btn('New design', openNew, 'primary wide', 'plus'));
-  if (S.index.length) {
-    const l = list();
-    S.index.slice().sort(function (a, b) { return a.updated < b.updated ? 1 : a.updated > b.updated ? -1 : 0; }).forEach(function (e) {
-      const name = e.title || 'Untitled design';
-      l.appendChild(h('div', { class: 'row block' }, h('div', { style: 'display:flex;align-items:stretch' },
-        h('button', { type: 'button', class: 'tap', onclick: function () { go('/d/' + e.id); } },
-          h('span', { class: 'main' }, h('span', { class: 't', style: 'font-weight:600', text: name }),
-            e.total ? meter(e.done, e.total) : null,
-            h('span', { class: 'm', style: e.total ? 'margin-top:6px' : null }, homeLine(e), e.late ? h('span', { class: 'late', text: ' ' + e.late + ' late.' }) : null))),
-        h('button', { type: 'button', class: 'tap', style: 'flex:none;width:48px;justify-content:center;align-items:center;color:var(--ink3)', 'aria-label': 'More for ' + name, onclick: function () { homeMenu(e); } },
-          h('span', { style: 'display:block;width:22px;height:22px' }, icon('more'))))));
-    });
-    page.appendChild(sec('Designs', null, l));
-  }
+  if (S.index.length) designList(page);
   const links = h('div', { class: 'btns' });
   if (!S.index.some(function (e) { return /^Example:/.test(e.title); })) links.appendChild(btn('Open the worked example', openExample, 'small'));
   links.appendChild(btn('How the pieces fit', function () { go('/guide'); }, 'small'));
@@ -2540,6 +3520,247 @@ function renderHome(app) {
     S.index.length && !nag ? (last ? 'Last backup ' + OD.day(last, today()) + '. ' : 'No backup yet. ') : '',
     S.index.length && !nag ? h('button', { type: 'button', text: 'Back up now', onclick: backupAll }) : null));
   app.appendChild(page);
+}
+
+/* ---------- the list of designs: its order, its groups, and moving designs about ---------- */
+const SORTS = [['edited', 'Last edited', 'The one you worked on most recently comes first'], ['added', 'Date added', 'The newest design comes first'],
+  ['name', 'Name', 'A to Z'], ['own', 'My own order', 'Drag the handle beside a design, or use Move up and Move down']];
+const groupName = function (v) { return typeof v === 'string' ? OD.tidy(v).slice(0, 40) : ''; };
+/* How this device arranges the list: the order, the groups in their order, and which groups are folded shut. */
+function homePrefs() {
+  const raw = store.get('home', null) || {};
+  const H = { sort: SORTS.some(function (x) { return x[0] === raw.sort; }) ? raw.sort : 'edited', order: [], groups: [], shut: [] };
+  (Array.isArray(raw.order) ? raw.order : []).forEach(function (id) { if (OD.okId(id) && H.order.indexOf(id) < 0 && H.order.length < 2000) H.order.push(id); });
+  (Array.isArray(raw.groups) ? raw.groups : []).forEach(function (g) { g = groupName(g); if (g && H.groups.indexOf(g) < 0 && H.groups.length < 100) H.groups.push(g); });
+  // a group that a design names but this list does not know (a restored backup, another device) goes on the end
+  S.index.forEach(function (e) { if (e.group && H.groups.indexOf(e.group) < 0 && H.groups.length < 100) H.groups.push(e.group); });
+  (Array.isArray(raw.shut) ? raw.shut : []).forEach(function (g) { g = groupName(g); if (g && H.groups.indexOf(g) >= 0 && H.shut.indexOf(g) < 0) H.shut.push(g); });
+  return H;
+}
+function saveHome(H) { return store.set('home', { sort: H.sort, order: H.order, groups: H.groups, shut: H.shut }); }
+function sorter(H) {
+  const byEdit = function (a, b) { return a.updated < b.updated ? 1 : a.updated > b.updated ? -1 : 0; };
+  if (H.sort === 'name') {
+    return function (a, b) {
+      const x = a.title || 'Untitled design', y = b.title || 'Untitled design';
+      let c = 0;
+      try { c = x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' }); } catch (e) { c = x.toLowerCase() < y.toLowerCase() ? -1 : x.toLowerCase() > y.toLowerCase() ? 1 : 0; }
+      return c || byEdit(a, b);
+    };
+  }
+  if (H.sort === 'added') return function (a, b) { return a.created < b.created ? 1 : a.created > b.created ? -1 : byEdit(a, b); };
+  if (H.sort === 'own') {
+    const at = {};
+    H.order.forEach(function (id, i) { at[id] = i; });
+    // a design not placed yet (a new one) goes to the top
+    return function (a, b) { const x = at[a.id], y = at[b.id]; return x == null && y == null ? byEdit(a, b) : x == null ? -1 : y == null ? 1 : x - y; };
+  }
+  return byEdit;
+}
+/* The designs as they are shown: one part for each group, in the groups' order, then the ones in no group. */
+function homeParts(H) {
+  const cmp = sorter(H), parts = H.groups.map(function (g) { return { group: g, items: S.index.filter(function (e) { return e.group === g; }).sort(cmp) }; });
+  parts.push({ group: '', items: S.index.filter(function (e) { return !e.group || H.groups.indexOf(e.group) < 0; }).sort(cmp) });
+  return parts;
+}
+function shownOrder(H) {
+  const ids = [];
+  homeParts(H).forEach(function (p) { p.items.forEach(function (e) { ids.push(e.id); }); });
+  return ids;
+}
+// File a design under a group ('' for none). Filing is not an edit, so "last edited" stays as it was.
+function setGroup(id, g) {
+  if (S.cur && S.cur.id === id) saveNow();
+  const D = loadD(id);
+  if (!D || D.group === g) return false;
+  D.group = g;
+  if (S.cur && S.cur.id === id) S.cur.group = g;
+  return storeD(D);
+}
+function focusRow(id, what) { S.after = function () { const el = document.querySelector('.drow[data-id="' + id + '"] ' + (what || '.grip')); if (el) el.focus(); }; }
+// Move a design one place up or down among the designs shown with it. The order on screen becomes the person's own order.
+function moveBy(id, dir) {
+  const H = homePrefs(), parts = homeParts(H), part = parts.filter(function (p) { return p.items.some(function (e) { return e.id === id; }); })[0];
+  if (!part) return;
+  const at = part.items.findIndex(function (e) { return e.id === id; }), to = at + dir;
+  if (to < 0 || to >= part.items.length) return;
+  const it = part.items[at]; part.items[at] = part.items[to]; part.items[to] = it;
+  H.order = [];
+  parts.forEach(function (p) { p.items.forEach(function (e) { H.order.push(e.id); }); });
+  H.sort = 'own';
+  saveHome(H);
+  focusRow(id);
+  render();
+}
+function sortMenu() {
+  const H = homePrefs();
+  openMenu('Sort the designs by', SORTS.map(function (x) {
+    return { label: (x[0] === H.sort ? '\u2713 ' : '') + x[1], sub: x[2], on: function () {
+      if (x[0] === 'own' && H.sort !== 'own') H.order = shownOrder(H);          // start from what is on the screen now
+      H.sort = x[0]; saveHome(H);
+      S.after = function () { const b = $('sortBtn'); if (b) b.focus(); };
+      render();
+    } };
+  }));
+}
+function newGroup(thenFor) {
+  askText({ title: 'New group', label: 'Name of the group', tip: 'A heading to file designs under, such as a unit, a program or a year.', placeholder: 'Turnaround 2027', max: 40, save: 'Add',
+    onSave: function (t) {
+      const g = groupName(t), H = homePrefs();
+      if (!g) return;
+      if (H.groups.indexOf(g) < 0) H.groups.push(g);
+      H.shut = H.shut.filter(function (x) { return x !== g; });
+      saveHome(H);
+      if (thenFor) setGroup(thenFor, g);
+      render();
+      toast(thenFor ? 'Moved to ' + g : 'Added the group ' + g + '. Move designs into it from their menus, or drag them.');
+    } });
+}
+function groupPicker(e) {
+  const H = homePrefs(), name = e.title || 'Untitled design';
+  openMenu('File ' + name + ' under', H.groups.map(function (g) {
+    return { label: (e.group === g ? '\u2713 ' : '') + g, on: function () { if (setGroup(e.id, g)) { focusRow(e.id, '.more'); render(); toast('Moved to ' + g); } } };
+  }).concat([
+    e.group ? { label: 'No group', on: function () { if (setGroup(e.id, '')) { focusRow(e.id, '.more'); render(); toast('Taken out of its group'); } } } : null,
+    { label: 'New group\u2026', on: function () { newGroup(e.id); } }
+  ]));
+}
+function groupMenu(g) {
+  const H = homePrefs(), at = H.groups.indexOf(g), members = S.index.filter(function (e) { return e.group === g; });
+  const shift = function (dir) { return function () { const G = homePrefs(), i = G.groups.indexOf(g), j = i + dir; if (i < 0 || j < 0 || j >= G.groups.length) return; G.groups[i] = G.groups[j]; G.groups[j] = g; saveHome(G); render(); }; };
+  openMenu(g, [
+    { label: 'Rename the group', on: function () {
+      askText({ title: 'Rename the group', label: 'Name of the group', value: g, max: 40, onSave: function (t) {
+        const n = groupName(t), G = homePrefs();
+        if (!n || n === g) return;
+        const merge = G.groups.indexOf(n) >= 0;
+        G.groups = merge ? G.groups.filter(function (x) { return x !== g; }) : G.groups.map(function (x) { return x === g ? n : x; });
+        G.shut = G.shut.filter(function (x) { return x !== g; });
+        members.forEach(function (e) { setGroup(e.id, n); });
+        saveHome(G); render();
+        toast(merge ? 'Joined with the group ' + n : 'Renamed to ' + n);
+      } });
+    } },
+    at > 0 ? { label: 'Move the group up', on: shift(-1) } : null,
+    at >= 0 && at < H.groups.length - 1 ? { label: 'Move the group down', on: shift(1) } : null,
+    { label: 'Remove the group', sub: members.length ? 'Its ' + OD.plural(members.length, 'design') + ' stay, and go back to the main list' : 'It has no designs in it', danger: true, on: function () {
+      const G = homePrefs();
+      G.groups = G.groups.filter(function (x) { return x !== g; }); G.shut = G.shut.filter(function (x) { return x !== g; });
+      members.forEach(function (e) { setGroup(e.id, ''); });
+      saveHome(G); render();
+      toast('Removed the group ' + g, 'Undo', function () {
+        const B = homePrefs();
+        if (B.groups.indexOf(g) < 0) B.groups.splice(Math.min(at, B.groups.length), 0, g);
+        saveHome(B);
+        members.forEach(function (e) { setGroup(e.id, g); });
+        render();
+      });
+    } }
+  ]);
+}
+/* Dragging a design by its handle. A line shows where it will land; letting go puts it there, in whichever group that is. */
+function dragDesign(e, row, entry) {
+  if (e.button != null && e.button > 0) return;
+  e.preventDefault();
+  const mark = h('div', { class: 'dropmark', 'aria-hidden': 'true' }), start = e.clientY;
+  let moved = false, lastY = e.clientY, timer = 0;
+  const lists = function () { return Array.prototype.slice.call(document.querySelectorAll('.home .dl')); };
+  const place = function (y) {
+    let target = null, best = Infinity;
+    lists().forEach(function (l) {
+      const r = l.getBoundingClientRect();
+      if (!r.height && !r.width) return;                                           // a folded group
+      const d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      if (d < best) { best = d; target = l; }
+    });
+    if (!target) return;
+    const rows = Array.prototype.slice.call(target.querySelectorAll('.drow'));
+    let before = null;
+    for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { before = rows[i]; break; } }
+    // where it already is counts as nowhere new
+    if (before === row) before = row.nextElementSibling;
+    if (before) { if (mark.nextSibling !== before || mark.parentNode !== target) target.insertBefore(mark, before); }
+    else if (mark.parentNode !== target || mark.nextSibling) target.appendChild(mark);
+    lists().forEach(function (l) { l.classList.toggle('over', l === target); });
+  };
+  const onMove = function (ev) {
+    lastY = ev.clientY;
+    if (!moved && Math.abs(lastY - start) < 5) return;
+    if (!moved) { moved = true; row.classList.add('dragging'); document.documentElement.classList.add('sorting'); }
+    place(lastY);
+  };
+  const stop = function (drop) {
+    window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onCancel);
+    clearInterval(timer);
+    row.classList.remove('dragging'); document.documentElement.classList.remove('sorting');
+    lists().forEach(function (l) { l.classList.remove('over'); });
+    const target = mark.parentNode;
+    if (drop && moved && target) {
+      target.insertBefore(row, mark);
+      mark.remove();
+      const H = homePrefs(), g = target.getAttribute('data-group') || '';
+      H.order = Array.prototype.slice.call(document.querySelectorAll('.home .drow')).map(function (r) { return r.getAttribute('data-id'); }).filter(OD.okId);
+      H.sort = 'own';
+      saveHome(H);
+      if (g !== (entry.group || '')) setGroup(entry.id, g);
+      focusRow(entry.id);
+      render();
+    } else mark.remove();
+  };
+  const onUp = function () { stop(true); }, onCancel = function () { stop(false); };
+  window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onCancel);
+  // near the top or the foot of the screen the page scrolls, so a design can be carried further than one screen
+  timer = setInterval(function () {
+    if (!moved) return;
+    // only when it is being carried toward that edge: a design picked up near the foot of the screen and moved up must not scroll down
+    const edge = 70, dy = lastY < edge && lastY < start - 8 ? -14 : lastY > window.innerHeight - edge && lastY > start + 8 ? 14 : 0;
+    if (dy) { window.scrollBy(0, dy); place(lastY); }
+  }, 30);
+}
+function designRow(e) {
+  const name = e.title || 'Untitled design';
+  const grip = h('button', { type: 'button', class: 'grip', 'aria-label': 'Move ' + name + '. Drag it, or press the up and down arrow keys.' }, icon('grip'));
+  const row = h('div', { class: 'row block drow', 'data-id': e.id }, h('div', { class: 'dline' },
+    grip,
+    h('button', { type: 'button', class: 'tap', onclick: function () { go('/d/' + e.id); } },
+      h('span', { class: 'main' }, h('span', { class: 't', style: 'font-weight:600', text: name }),
+        e.total ? meter(e.done, e.total) : null,
+        h('span', { class: 'm', style: e.total ? 'margin-top:6px' : null }, homeLine(e), e.late ? h('span', { class: 'late', text: ' ' + e.late + ' late.' }) : null))),
+    h('button', { type: 'button', class: 'tap more', 'aria-label': 'More for ' + name, onclick: function () { homeMenu(e); } }, h('span', null, icon('more')))));
+  grip.addEventListener('pointerdown', function (ev) { dragDesign(ev, row, e); });
+  grip.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveBy(e.id, ev.key === 'ArrowUp' ? -1 : 1); } });
+  return row;
+}
+function designList(page) {
+  const H = homePrefs(), parts = homeParts(H), grouped = H.groups.length > 0, sortName = SORTS.filter(function (x) { return x[0] === H.sort; })[0][1];
+  const s = sec('Designs', null, h('div', { class: 'btns listtools' },
+    h('button', { type: 'button', class: 'btn small', id: 'sortBtn', 'aria-label': 'Sort the designs. Now by ' + sortName, onclick: sortMenu }, 'Sort: ' + sortName, icon('down')),
+    btn('New group', function () { newGroup(); }, 'small', 'plus')));
+  s.querySelector('h3').appendChild(h('span', { class: 'count', text: String(S.index.length) }));
+  parts.forEach(function (p) {
+    const l = h('div', { class: 'list dl', 'data-group': p.group });
+    p.items.forEach(function (e) { l.appendChild(designRow(e)); });
+    if (!p.group) {
+      if (grouped) s.appendChild(h('h4', { class: 'ghead plain', text: 'Not in a group' }));
+      if (!p.items.length) { if (!grouped) return; l.appendChild(h('p', { class: 'empty', text: 'Every design is in a group.' })); }
+      s.appendChild(l);
+      return;
+    }
+    const shut = H.shut.indexOf(p.group) >= 0;
+    if (!p.items.length) l.appendChild(h('p', { class: 'empty', text: 'Nothing in this group yet. Drag a design here, or choose Move to a group from its menu.' }));
+    l.hidden = shut;
+    s.appendChild(h('div', { class: 'ghead' },
+      h('button', { type: 'button', class: 'gfold', 'aria-expanded': shut ? 'false' : 'true', 'data-g': p.group, onclick: function () {
+        const G = homePrefs();
+        G.shut = shut ? G.shut.filter(function (x) { return x !== p.group; }) : G.shut.concat([p.group]);
+        saveHome(G);
+        S.after = function () { const b = Array.prototype.slice.call(document.querySelectorAll('.gfold')).filter(function (x) { return x.getAttribute('data-g') === p.group; })[0]; if (b) b.focus(); };
+        render();
+      } }, icon('down'), h('span', { class: 'gname', text: p.group }), h('span', { class: 'count', text: String(p.items.length) })),
+      h('button', { type: 'button', class: 'gmore', 'aria-label': 'More for the group ' + p.group, onclick: function () { groupMenu(p.group); } }, icon('more'))));
+    s.appendChild(l);
+  });
+  page.appendChild(s);
 }
 
 function openNew() {
@@ -2613,9 +3834,13 @@ function rename(id) {
   });
 }
 function homeMenu(e) {
+  const H = homePrefs(), part = homeParts(H).filter(function (p) { return p.items.some(function (x) { return x.id === e.id; }); })[0], at = part ? part.items.findIndex(function (x) { return x.id === e.id; }) : -1;
   openMenu(e.title || 'Untitled design', [
     { label: 'Open', on: function () { go('/d/' + e.id); } },
     { label: 'Rename', on: function () { rename(e.id); } },
+    { label: 'Move to a group\u2026', sub: e.group ? 'Now in ' + e.group : 'File it under a heading with others like it', on: function () { groupPicker(e); } },
+    at > 0 ? { label: 'Move up', on: function () { moveBy(e.id, -1); } } : null,
+    part && at >= 0 && at < part.items.length - 1 ? { label: 'Move down', on: function () { moveBy(e.id, 1); } } : null,
     { label: 'Duplicate', sub: 'A second copy, to try a different approach', on: function () { duplicate(e.id); } },
     { label: 'Share as a data file', sub: 'To move it to another device or keep a copy', on: function () { const D = loadD(e.id); if (D) shareData([D], OD.fileName(OD.title(D), 'json')); } },
     { label: 'Delete', danger: true, on: function () { removeDesign(e.id); } }
@@ -2623,14 +3848,17 @@ function homeMenu(e) {
 }
 
 /* ---------- backup and restore ---------- */
-function shareData(designs, name) {
-  deliver(JSON.stringify({ app: OD.APP, version: 1, exportedAt: new Date().toISOString(), designs: designs }, null, 1), name, 'application/json');
+function shareData(designs, name, whole) {
+  const data = { app: OD.APP, version: 1, exportedAt: new Date().toISOString(), designs: designs };
+  // a backup of everything also carries how the list is arranged: the order and the groups
+  if (whole) { const H = homePrefs(); data.home = { sort: H.sort, order: H.order, groups: H.groups }; }
+  deliver(JSON.stringify(data, null, 1), name, 'application/json');
 }
 function backupAll() {
   saveNow();
   const all = S.index.map(function (e) { return loadD(e.id); }).filter(Boolean);
   if (!all.length) { toast('Nothing to back up yet.'); return; }
-  shareData(all, 'Op Design backup ' + stamp() + '.json');
+  shareData(all, 'Op Design backup ' + stamp() + '.json', true);
   store.set('backupAt', new Date().toISOString());
   if (S.route.name === 'home') render();
   redrawOpen();
@@ -2646,13 +3874,29 @@ function restoreFrom(text) {
     const D = raw && typeof raw === 'object' ? OD.clean(raw) : null;
     if (!D) return;
     const here = loadD(D.id);
-    if (here && here.updated > D.updated) { kept++; return; }
+    // Where a design is filed is not part of its content: one that is in a group here stays in it, and one that is not takes the file's group.
+    const group = here && here.group ? here.group : D.group;
+    if (here && here.updated >= D.updated) {
+      // the copy here is as new or newer: it is kept as it is, content and page settings both
+      if (here.group !== group) setGroup(here.id, group);
+      if (here.updated > D.updated) kept++; else added++;
+      return;
+    }
+    D.group = group;
     if (S.cur && S.cur.id === D.id) { S.cur = D; S.dirty = false; }
     storeD(D);
     added++;
   });
   S.index.sort(function (a, b) { return a.updated < b.updated ? 1 : a.updated > b.updated ? -1 : 0; });
   store.set('index', S.index);
+  // the arrangement of the list comes back too: the groups in the file are added, and its order is used where this device has none of its own
+  if (data && !Array.isArray(data) && data.home && typeof data.home === 'object' && added) {
+    const fresh = store.get('home', null) == null, H = homePrefs(), theirs = data.home;
+    (Array.isArray(theirs.groups) ? theirs.groups : []).forEach(function (g) { g = groupName(g); if (g && H.groups.indexOf(g) < 0 && H.groups.length < 100) H.groups.push(g); });
+    if (!H.order.length && Array.isArray(theirs.order)) H.order = theirs.order.filter(function (id) { return OD.okId(id); }).slice(0, 2000);
+    if (fresh && SORTS.some(function (x) { return x[0] === theirs.sort; })) H.sort = theirs.sort;
+    saveHome(H);
+  }
   render(); redrawOpen();
   toast(added || kept ? 'Restored ' + OD.plural(added, 'design') + (kept ? '. ' + kept + ' already here in a newer version.' : '.') : 'No designs found in that file.');
 }
@@ -2714,6 +3958,14 @@ const GUIDE = [
       ['Hollow', 'Later. A broken outline means it is next but waiting on a decisive point on another line.'],
       ['The blue band', 'How far each line has come. It fills as you tick decisive points off, left to right.']
     ]]
+  ]],
+  ['The page, and handing it over', [
+    ['p', 'The Brief tab draws the approach on one page. Nothing on it is cut short. Its boxes are sized to what is in them, and when the page is full the type is made a little smaller. Past that, whole items move to a second sheet, and the box they came from says how many.'],
+    ['p', 'Open the page and choose Adjust to drag the edges of its boxes, change the size of the type, or pick a larger sheet. Fit automatically hands the sizing back to the app.'],
+    ['p', 'It goes out as a PDF, straight to a printer from a computer, or as a PowerPoint slide in which every box can be moved, resized and retyped.']
+  ]],
+  ['Keeping your designs in order', [
+    ['p', 'On the list of designs, Sort arranges them by when they were last edited, when they were added, or by name. Drag the handle beside a design to put them in an order of your own. Groups are headings you name: file a design under one from its menu, or drag it there.']
   ]],
   ['From the board to your to-do list', [
     ['p', 'The Next tab collects the open tasks of the decisive points you are working toward. Send copies them as plain lines, each ending with its due date and topic the way Punch List reads them.'],
@@ -2931,6 +4183,26 @@ STEP.end = function (page, D) {
   page.appendChild(listSec(o));
 };
 
+/* A list from an earlier step, kept in view while writing. It is read-only here, and all of it is there: each item on its own line,
+   a long list scrolling inside its box, with a button that opens it out in full. */
+function ctxList(label, about, items, key) {
+  const open = !!S.keep['ctx-' + key];
+  const ul = h('ul', { 'aria-label': label + ': ' + about }, items.map(function (t) { return h('li', { text: t }); }));
+  const toggle = h('button', { type: 'button', hidden: !open, 'aria-expanded': open ? 'true' : 'false', text: open ? 'Show less' : 'Show all ' + items.length,
+    onclick: function () { S.keep['ctx-' + key] = !open; S.focus = 'ctx-' + key; render(); }, id: 'ctx-' + key });
+  const box = h('div', { class: 'ctxl ' + key + (open ? ' open' : '') }, h('div', { class: 'hdr' }, h('b', { text: label }), h('span', { class: 'n', text: about }), toggle), ul);
+  // once it is on the page: the button, the fade and a place in the tab order only when some of the list is out of sight
+  const prev = S.after;
+  S.after = function () {
+    if (prev) prev();
+    if (open || ul.scrollHeight <= ul.clientHeight + 2) return;
+    toggle.hidden = false;
+    box.classList.add('more');
+    ul.setAttribute('tabindex', '0'); ul.setAttribute('role', 'group');
+  };
+  return box;
+}
+
 STEP.prob = function (page, D) {
   page.appendChild(guide('What the planning sheets say', [
     ['p', 'Framing the problem is the heart of design. It answers why you are doing this at all. The usual ways to get it wrong: you identify the wrong problem, you identify someone else\u2019s problem, or you skip this part.'],
@@ -2938,9 +4210,9 @@ STEP.prob = function (page, D) {
     ['ul', ['Clear, concise and precise. A paragraph or a few bullets.', 'Present tense. It may be a question.', 'It is not a mission statement and it is not intent.']],
     ['ref', 'JP 5-0, pp. IV-11 to IV-14. Smart sheet 9.']
   ]));
-  const now = D.env.conds.slice(0, 4).map(function (c) { return c.text; }), then = D.end.conds.slice(0, 4).map(function (c) { return c.text; });
-  if (now.length) page.appendChild(h('p', { class: 'ctx now' }, h('b', { text: 'Now: ' }), now.join(' ') + (D.env.conds.length > 4 ? ' \u2026' : '')));
-  if (then.length) page.appendChild(h('p', { class: 'ctx then' }, h('b', { text: 'Wanted: ' }), then.join(' ') + (D.end.conds.length > 4 ? ' \u2026' : '')));
+  const now = D.env.conds.map(function (c) { return OD.tidy(c.text); }).filter(Boolean), then = D.end.conds.map(function (c) { return OD.tidy(c.text); }).filter(Boolean);
+  if (now.length) page.appendChild(ctxList('Now', 'as things are, from Environment', now, 'now'));
+  if (then.length) page.appendChild(ctxList('Wanted', 'at the end, from End state', then, 'then'));
   page.appendChild(listSec({ title: 'Roadblocks', sub: 'What is preventing you from reaching the end state? Obstacles, threats and the tensions that hold things where they are.', what: 'roadblock', path: 'prob.blocks',
     list: function () { return S.cur.prob.blocks; }, ph: 'Something in the way' }));
   page.appendChild(listSec({ title: 'Openings', sub: 'What can be used? Opportunities, allies and timing.', what: 'opening', path: 'prob.opps', list: function () { return S.cur.prob.opps; }, ph: 'Something to exploit' }));
@@ -3810,12 +5082,13 @@ function openSend() {
   } });
 }
 
-/* Op Design screens, part 7: the brief. The approach on one page, the plan in words, and ways to hand both to someone else. */
+/* Op Design screens, part 7: the brief. The approach on one page, the plan in words, and ways to hand both to someone else:
+   a PDF, a printout, a PowerPoint file, plain text. The page can be adjusted first: its boxes resized, its type made larger or smaller. */
 
-// The page is laid out with the PDF's own letter widths, so the screen and the PDF always agree.
+// The page is laid out with the PDF's own letter widths, so the screen, the PDF and PowerPoint all agree.
 const typeDoc = new OD.PDFDoc();
 function M(s, size, bold) { return typeDoc.tw(s, size, bold); }
-function approachSvg(o) { return OD.svg(OD.draw.approach(S.cur, today(), M), o); }
+function pagesOf(page) { return OD.draw.pages(S.cur, today(), M, page ? { page: page } : null); }
 // A tap on the page: a decisive point opens, a decision opens, an objective offers to be marked achieved.
 function onHit(e) {
   const t = e.target && e.target.closest ? e.target.closest('[data-hit]') : null, D = S.cur;
@@ -3825,29 +5098,107 @@ function onHit(e) {
   else if (p[0] === 'dec' && OD.find(D.decs, p[1])) editItem(decSpec(), p[1]);
   else if (p[0] === 'obj' && OD.find(D.end.objs, p[1])) objMenu(OD.find(D.end.objs, p[1]), D.end.objs.indexOf(OD.find(D.end.objs, p[1])));
 }
+/* One plain sentence on whether everything is on the first sheet. */
+function pageNote(res) {
+  const bits = [res.moved ? OD.plural(res.moved, 'item continues', 'items continue') + ' on ' + (res.sheets.length > 2 ? (res.sheets.length - 1) + ' more sheets' : 'a second sheet') + '.' : 'Everything is on one sheet.'];
+  if (res.small) bits.push('The lines are drawn small to fit. A larger sheet would give them room.');
+  else if (res.moved && !res.set && res.size.id !== 'tabloid') bits.push('The 11 \u00D7 17 sheet has room for more.');
+  if (res.capped) bits.push('The type is as large as this sheet allows.');
+  return bits.join(' ');
+}
 function sharePdf() {
   let r = null;
   try { r = OD.report(S.cur, { today: today(), date: new Date() }); } catch (e) { r = null; }
   if (!r) { toast('The PDF could not be made. Copy the plan as text instead.'); return; }
   deliver(r.bytes, r.fileName, 'application/pdf');
 }
+function sharePptx() {
+  let r = null;
+  try { r = OD.pptx(S.cur, { today: today(), date: new Date() }); } catch (e) { r = null; }
+  if (!r) { toast('The PowerPoint file could not be made. Download the PDF instead.'); return; }
+  deliver(r.bytes, r.fileName, OD.PPTX_TYPE);
+}
 function copyPlan() { copyText(OD.outline(S.cur, today()), 'Copied the plan as text.', 'The plan as text'); }
+/* Print the page itself: each sheet fills one sheet of paper. The rest of the app is hidden while the browser prints. */
+function printApproach() {
+  if (!window.print) { toast('This browser cannot print from here. Download the PDF and print that.'); return; }
+  const res = pagesOf(), old = $('printbox');
+  if (old) old.remove();
+  const box = h('div', { id: 'printbox', 'aria-hidden': 'true' });
+  box.innerHTML = res.sheets.map(function (sh) { return OD.svg(sh, { hits: false, label: 'The approach on a page' }); }).join('');
+  const css = h('style', { id: 'printcss', text: '@page { size: ' + res.size.css + '; margin: 0; }' });
+  document.head.appendChild(css);
+  document.body.appendChild(box);
+  document.documentElement.classList.add('printing');
+  let cleared = false;
+  const clear = function () {
+    if (cleared) return;
+    cleared = true;
+    window.removeEventListener('afterprint', clear);
+    document.documentElement.classList.remove('printing');
+    box.remove(); css.remove();
+  };
+  window.addEventListener('afterprint', clear);
+  UI.lastPrint = { sheets: res.sheets.length, size: res.size.id, clear: clear };
+  setTimeout(function () {
+    try { window.print(); } catch (e) { clear(); toast('This browser would not print. Download the PDF and print that.'); return; }
+    // browsers that return from print() at once, without the event, still get tidied up
+    setTimeout(function () { if (!window.matchMedia || !matchMedia('print').matches) clear(); }, 60000);
+  }, 60);
+}
+function shareMenu() {
+  const files = canShareFiles('application/pdf');
+  openMenu('Share or print', [
+    { label: files ? 'Share the PDF' : 'Download the PDF', sub: 'The page, then the plan in words behind it', on: sharePdf },
+    canPrint() ? { label: 'Print the page', sub: 'Just the page, sized for ' + OD.SIZES[OD.draw.pageOf(S.cur).size].inches, on: printApproach } : null,
+    { label: canShareFiles(OD.PPTX_TYPE) ? 'Share for PowerPoint' : 'Download for PowerPoint', sub: 'The page as a slide. Every box can be moved, resized and retyped there.', on: sharePptx },
+    { label: 'Copy as text', sub: 'The plan in words, for an email or a note', on: copyPlan }
+  ]);
+}
 
-/* The page, full screen. It opens at reading size on a phone: drag to move around, pinch or use the buttons to zoom. */
-function openApproach() {
+/* The boundaries that can be dragged, and what each one sizes. sign: which way a drag to the right (or down) moves the setting. */
+const HANDLES = [
+  { id: 'cw', name: 'Width of Where we are', axis: 'x', sign: 1, lo: 0.08, hi: 0.55 },
+  { id: 'gw', name: 'Width of the center of gravity', axis: 'x', sign: -1, lo: 0.05, hi: 0.3 },
+  { id: 'ow', name: 'Width of the objectives', axis: 'x', sign: -1, lo: 0.08, hi: 0.45 },
+  { id: 'ew', name: 'Width of the end state', axis: 'x', sign: -1, lo: 0.08, hi: 0.55 },
+  { id: 'foot', name: 'Height of the lists at the foot', axis: 'y', sign: -1, lo: 0.05, hi: 0.8 },
+  { id: 'qw', name: 'Width of the decisions', axis: 'x', sign: -1, lo: 0.12, hi: 0.65 }
+];
+const BAND = ['cw', 'ew', 'ow', 'gw'], WIDTHS = BAND.concat(['qw']);
+// Printing straight from the page is for a computer. A phone shares the PDF instead, and prints from the share sheet.
+function canPrint() { return !!window.print && !canShareFiles('application/pdf'); }
+const pageNow = function () { return OD.draw.pageOf(S.cur); };
+function setPage(fn, msg) {
+  change(function (X) { const p = OD.draw.pageOf(X); fn(p); X.page = p; });
+  if (msg) toast(msg);
+}
+
+/* The page, full screen. It opens at reading size on a phone: drag to move around, pinch or use the buttons to zoom.
+   With Adjust on, the edges of its boxes can be dragged, and the type and the sheet changed. */
+function openApproach(o) {
   if (S.viewer) S.viewer.el.remove();
-  const W = 792, H = 612, z = { v: 0, fit: 1, user: false };
-  const scroll = h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': 'The approach on a page. Drag to move around it.' });
+  const z = { v: 0, fit: 1, user: false };
+  let res = null, live = null, drag = null, raf = 0, adjust = !!(o && o.adjust), refocus = '';
+  const stage = h('div', { class: 'stage' }), wraps = [];
+  const scroll = h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': 'The approach on a page. Drag to move around it.' }, stage);
+  const handles = h('div', { class: 'handles' });
+  const note = h('p', { class: 'adjnote', role: 'status', 'aria-live': 'polite' });
+  const sizeSeg = h('div', { class: 'adjgrp' }), typeGrp = h('div', { class: 'adjgrp' }), autoBtn = btn('Fit automatically', function () {
+    setPage(function (p) { ['scale'].concat(WIDTHS, ['foot']).forEach(function (key) { p[key] = 0; }); }, 'The app is sizing the page again.');
+  }, 'small');
+  const bar = h('div', { class: 'adjbar' }, sizeSeg, typeGrp, autoBtn, note);
+  const adjBtn = h('button', { type: 'button', class: 'tword', 'aria-pressed': 'false', text: 'Adjust', onclick: function () { adjust = !adjust; paintBar(); placeHandles(); fit(); } });
+
   const apply = function () {
-    const svg = scroll.firstChild;
-    if (!svg) return;
-    svg.style.width = Math.round(W * z.v) + 'px'; svg.style.height = Math.round(H * z.v) + 'px';
+    if (!res) return;
+    wraps.forEach(function (w) { w.style.width = Math.round(res.size.w * z.v) + 'px'; w.style.height = Math.round(res.size.h * z.v) + 'px'; });
   };
   const fit = function () {
     const rw = scroll.clientWidth, rh = scroll.clientHeight;
-    if (!rw || !rh) return;
-    z.fit = Math.min(rw / W, rh / H);
-    if (!z.user) z.v = Math.max(z.fit, Math.min(1, rh / H * 1.5));       // the whole page where it is readable, otherwise reading size
+    if (!rw || !rh || !res) return;
+    z.fit = Math.min((rw - 16) / res.size.w, (rh - 16) / res.size.h);
+    if (!z.user) z.v = Math.max(z.fit, Math.min(1, rh / res.size.h * 1.5));       // the whole page where it is readable, otherwise reading size
     apply();
   };
   const zoom = function (f, cx, cy) {
@@ -3859,12 +5210,137 @@ function openApproach() {
     apply();
     scroll.scrollLeft = ox * nz - px; scroll.scrollTop = oy * nz - py;
   };
+  /* Lay the page out (with the settings being dragged, when a drag is on) and show every sheet. The first sheet's holder is never
+     replaced, so a handle being dragged keeps hold of the pointer. */
   const draw = function () {
-    const x = scroll.scrollLeft, y = scroll.scrollTop;
-    scroll.innerHTML = approachSvg({ label: 'The approach on a page for ' + OD.title(S.cur) });
-    fit();
-    scroll.scrollLeft = x; scroll.scrollTop = y;
+    res = pagesOf(live);
+    while (wraps.length < res.sheets.length) {
+      const w = h('div', { class: 'sheetwrap' }, h('div', { class: 'paper' }));
+      if (!wraps.length) w.appendChild(handles);
+      wraps.push(w); stage.appendChild(w);
+    }
+    while (wraps.length > res.sheets.length) wraps.pop().remove();
+    res.sheets.forEach(function (sh, i) {
+      wraps[i].firstChild.innerHTML = OD.svg(sh, { label: 'The approach on a page for ' + OD.title(S.cur) + (res.sheets.length > 1 ? ', sheet ' + (i + 1) + ' of ' + res.sheets.length : '') });
+    });
+    if (!z.v || !drag) fit(); else apply();
+    placeHandles();
+    paintBar();
   };
+  const paintBar = function () {
+    if (!res) return;
+    const p = res.page;
+    bar.hidden = !adjust;
+    adjBtn.setAttribute('aria-pressed', adjust ? 'true' : 'false');
+    el.classList.toggle('adjusting', adjust);
+    if (!adjust || drag) { note.textContent = (res.set ? 'Sized by hand. ' : '') + pageNote(res); return; }
+    sizeSeg.textContent = ''; typeGrp.textContent = '';
+    sizeSeg.appendChild(h('span', { class: 'lab', text: 'Sheet' }));
+    sizeSeg.appendChild(seg(Object.keys(OD.SIZES).map(function (id) { return [id, OD.SIZES[id].name]; }), p.size, function (id) {
+      if (id === p.size) return;
+      const had = res.set;
+      refocus = '.sizes [data-v="' + id + '"]';
+      setPage(function (q) { q.size = id; ['scale'].concat(WIDTHS, ['foot']).forEach(function (key) { q[key] = 0; }); }, had ? 'Laid out again for the new sheet. Your own sizes were cleared.' : null);
+      z.user = false; fit();
+    }, 'sizes'));
+    const pct = Math.round(res.scale * 100), step = function (dir) {
+      return function () { const v = dir > 0 ? Math.floor(res.scale * 20 + 1e-6) / 20 + 0.05 : Math.ceil(res.scale * 20 - 1e-6) / 20 - 0.05; refocus = dir < 0 ? '#typeDown' : '#typeUp'; setPage(function (q) { q.scale = Math.max(0.5, Math.min(2, v)); }); };
+    };
+    typeGrp.appendChild(h('span', { class: 'lab', text: 'Type' }));
+    typeGrp.appendChild(h('div', { class: 'stepper' },
+      h('button', { type: 'button', id: 'typeDown', 'aria-label': 'Smaller type', disabled: res.scale <= 0.5 + 1e-6, onclick: step(-1) }, icon('minus')),
+      h('span', { class: 'val', id: 'typeVal', text: pct + '%' }),
+      h('button', { type: 'button', id: 'typeUp', 'aria-label': 'Larger type', disabled: res.scale >= 2 - 1e-6 || res.capped, onclick: step(1) }, icon('plus'))));
+    autoBtn.disabled = !res.set;
+    if (refocus) { const b = bar.querySelector(refocus); refocus = ''; if (b && !b.disabled) b.focus(); }
+    note.textContent = (res.set ? 'Sized by hand. ' : 'Drag a blue line to resize a box. ') + pageNote(res);
+  };
+  /* The handles sit over the first sheet, placed by percent so they follow the zoom. */
+  const hEls = {};
+  const placeHandles = function () {
+    if (!res) return;
+    const g = res.geom, W = res.size.w, Hh = res.size.h;
+    handles.hidden = !adjust;
+    HANDLES.forEach(function (hd) {
+      const el2 = hEls[hd.id], at = g[hd.id];
+      el2.hidden = !at;
+      if (!at) return;
+      if (hd.axis === 'x') {
+        const y0 = hd.id === 'qw' ? g.footTop : g.bandTop, y1 = hd.id === 'qw' ? g.footEnd : g.bandEnd;
+        el2.style.left = (at.at / W * 100) + '%'; el2.style.top = (y0 / Hh * 100) + '%'; el2.style.height = ((y1 - y0) / Hh * 100) + '%'; el2.style.width = '';
+      } else {
+        el2.style.top = (at.at / Hh * 100) + '%'; el2.style.left = (g.x0 / W * 100) + '%'; el2.style.width = ((g.x1 - g.x0) / W * 100) + '%'; el2.style.height = '';
+      }
+      el2.setAttribute('aria-valuenow', String(Math.round(at.v * 100)));
+      el2.setAttribute('aria-valuetext', Math.round(at.v * 100) + ' percent');
+    });
+  };
+  /* The settings a drag starts from. The type stays the size it is, and the boxes that share the dragged edge's row keep the sizes they
+     have on the screen now, so only the edge under the pointer moves. Everything else is still worked out by the app. */
+  const frozen = function (hd) {
+    const p = pageNow(), g = res.geom, of = function (key) { return g[key] ? Math.round(g[key].v * 10000) / 10000 : 0; };
+    p.scale = Math.round(res.scale * 10000) / 10000;
+    if (hd.id === 'foot') p.foot = of('foot');
+    else if (hd.id === 'qw') p.qw = of('qw');
+    else BAND.forEach(function (key) { p[key] = of(key); });
+    return p;
+  };
+  const limit = function (hd, p, v) {
+    v = Math.max(hd.lo, Math.min(hd.hi, v));
+    // the lines always keep some of the width
+    if (BAND.indexOf(hd.id) >= 0) { const others = BAND.reduce(function (s, key) { return s + (key === hd.id ? 0 : p[key] || 0); }, 0); v = Math.min(v, Math.max(hd.lo, 1 - (res.geom.keep || 0.18) - others)); }
+    return Math.round(v * 10000) / 10000;
+  };
+  const commit = function (p) { live = null; change(function (X) { X.page = p; }); };
+  HANDLES.forEach(function (hd) {
+    const el2 = hEls[hd.id] = h('button', { type: 'button', class: 'hnd ' + hd.axis, role: 'slider', 'aria-label': hd.name, 'aria-orientation': hd.axis === 'x' ? 'horizontal' : 'vertical',
+      'aria-valuemin': String(Math.round(hd.lo * 100)), 'aria-valuemax': String(Math.round(hd.hi * 100)), 'data-h': hd.id }, h('i'));
+    const stepFrame = function () {
+      raf = 0;
+      if (!drag || !drag.to) return;
+      const d = hd.axis === 'x' ? (drag.to.x - drag.x) / z.v / res.geom.unitX : (drag.to.y - drag.y) / z.v / res.geom.unitY;
+      if (!drag.moved && Math.abs(hd.axis === 'x' ? drag.to.x - drag.x : drag.to.y - drag.y) < 3) return;
+      drag.moved = true;
+      drag.page[hd.id] = limit(hd, drag.page, drag.start + hd.sign * d);
+      live = drag.page;
+      draw();
+    };
+    el2.addEventListener('pointerdown', function (e) {
+      if (e.button != null && e.button > 0) return;
+      e.preventDefault();
+      try { el2.setPointerCapture(e.pointerId); } catch (x) { /* the drag still works while the pointer stays over the handle */ }
+      const p = frozen(hd);
+      drag = { id: hd.id, x: e.clientX, y: e.clientY, page: p, start: p[hd.id], moved: false, to: null };
+      el2.classList.add('on');
+    });
+    el2.addEventListener('pointermove', function (e) {
+      if (!drag || drag.id !== hd.id) return;
+      drag.to = { x: e.clientX, y: e.clientY };
+      if (!raf) raf = requestAnimationFrame(stepFrame);
+    });
+    const end = function () {
+      if (!drag || drag.id !== hd.id) return;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; stepFrame(); }
+      const d = drag;
+      drag = null;
+      el2.classList.remove('on');
+      if (d.moved) commit(d.page); else { live = null; paintBar(); }
+    };
+    el2.addEventListener('pointerup', end);
+    el2.addEventListener('pointercancel', end);
+    // twice on a handle hands that one boundary back to the app
+    el2.addEventListener('dblclick', function () { if (pageNow()[hd.id]) setPage(function (p) { p[hd.id] = 0; }, 'The app is sizing that box again.'); });
+    el2.addEventListener('keydown', function (e) {
+      const dir = hd.axis === 'x' ? (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0) : (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0);
+      if (!dir) return;
+      e.preventDefault();
+      const p = frozen(hd);
+      p[hd.id] = limit(hd, p, p[hd.id] + hd.sign * dir * (e.shiftKey ? 0.03 : 0.01));
+      commit(p);
+    });
+    handles.appendChild(el2);
+  });
+
   scroll.addEventListener('click', onHit);
   // two fingers: pinch to zoom, keeping the point between the fingers where it is
   let pinch = null;
@@ -3884,8 +5360,9 @@ function openApproach() {
     h('div', { class: 'top' }, h('div', { class: 'top-row' },
       h('button', { type: 'button', class: 'tbtn', 'aria-label': 'Close', onclick: function () { v.close(); } }, icon('back')),
       h('h1', { text: 'Approach on a page' }),
-      h('button', { type: 'button', class: 'tbtn', 'aria-label': canShareFiles('application/pdf') ? 'Share the PDF' : 'Download the PDF', onclick: sharePdf }, icon('share')))),
-    scroll,
+      adjBtn,
+      h('button', { type: 'button', class: 'tbtn', 'aria-label': 'Share, print or download', onclick: shareMenu }, icon('share')))),
+    bar, scroll,
     h('div', { class: 'tools' },
       h('button', { type: 'button', 'aria-label': 'Zoom out', onclick: function () { zoom(1 / 1.3); } }, icon('minus')),
       h('button', { type: 'button', 'aria-label': 'Fit the whole page', onclick: function () { z.user = true; z.v = z.fit; apply(); scroll.scrollLeft = 0; scroll.scrollTop = 0; } }, icon('fit')),
@@ -3893,7 +5370,12 @@ function openApproach() {
   const v = S.viewer = {
     el: el, zoom: z,
     close: function () { window.removeEventListener('resize', onSize); el.remove(); if (S.viewer === v) S.viewer = null; lockScroll(); const b = document.querySelector('.pic'); if (b) b.focus(); },
-    redraw: draw
+    redraw: function () {
+      const x = scroll.scrollLeft, y = scroll.scrollTop;
+      draw();
+      scroll.scrollLeft = x; scroll.scrollTop = y;
+    },
+    result: function () { return res; }, adjusting: function () { return adjust; }
   };
   el.addEventListener('keydown', function (e) { if (e.key === 'Escape') v.close(); });
   window.addEventListener('resize', onSize);
@@ -3929,10 +5411,14 @@ VIEW.brief = function (page, D, st) {
     page.appendChild(h('div', { class: 'btns' }, btn('Open the design', function () { goView(OD.stepsOf(D)[0]); }, 'primary')));
     return;
   }
-  const pic = h('button', { type: 'button', class: 'pic', 'aria-label': 'The approach on a page. Open it full size.', onclick: openApproach });
-  pic.innerHTML = approachSvg({ label: 'The approach on a page', hits: false });
-  page.appendChild(sec('The approach on a page', 'The problem, the lines and every decisive point on one sheet. Tap it to read it full size.', pic,
-    h('div', { class: 'btns' }, btn(canShareFiles('application/pdf') ? 'Share the PDF' : 'Download the PDF', sharePdf, 'primary', 'share'), btn('Copy as text', copyPlan, null, 'copy'))));
+  const res = pagesOf(), files = canShareFiles('application/pdf');
+  const pic = h('button', { type: 'button', class: 'pic', 'aria-label': 'The approach on a page. Open it full size.', onclick: function () { openApproach(); } });
+  pic.innerHTML = OD.svg(res.sheets[0], { label: 'The approach on a page', hits: false });
+  page.appendChild(sec('The approach on a page', 'The problem, the lines and every decisive point, with nothing cut short. Tap it to read it full size.', pic,
+    h('p', { class: 'note fitnote', id: 'fitNote' }, (res.set ? 'Sized by hand. ' : '') + pageNote(res) + ' ',
+      h('button', { type: 'button', class: 'inlink', text: 'Adjust the page', onclick: function () { openApproach({ adjust: true }); } })),
+    h('div', { class: 'btns' }, btn(files ? 'Share the PDF' : 'Download the PDF', sharePdf, 'primary', 'share'),
+      btn('PowerPoint', sharePptx, null, 'slides'), canPrint() ? btn('Print', printApproach, null, 'print') : null, btn('Copy as text', copyPlan, null, 'copy'))));
   page.appendChild(sec('The plan in words', 'The same plan in the order you would brief it. The PDF carries this behind the page.', planWords(D)));
 };
 
@@ -3959,7 +5445,9 @@ window.__od = {
   save: saveNow,
   setToday: UI.setToday,
   openDp: function (n) { const d = S.cur.dps.filter(function (x) { return x.n === n; })[0]; if (d) openDp(d.id); },
-  sheets: function () { return sheets.length; }
+  sheets: function () { return sheets.length; },
+  // read the list of designs again from storage, as on a fresh start
+  reload: function () { S.cur = null; S.dirty = false; loadIndex(); refreshIndex(); route(); }
 };
 
 loadIndex();
